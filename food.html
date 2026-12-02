@@ -351,7 +351,7 @@
     <section class="panel saved-restaurants-panel" id="savedPanel" aria-label="추천 맛집">
       <div class="saved-restaurants" style="margin-top:0; padding-top:0; border-top:0;">
         <h3 class="saved-title">👍 추천 맛집</h3>
-        <p class="saved-desc">모두가 함께 보는 공유 목록이에요. <strong>위치 · 식당 이름 · 추천 메뉴</strong>를 입력해 등록할 수 있어요.</p>
+        <p class="saved-desc">모두가 함께 보는 공유 목록이에요. <strong>위치 · 식당 이름 · 추천 메뉴</strong>를 입력해 등록할 수 있어요. 마음에 드는 곳에는 <strong>👍 공감</strong>을 눌러보세요. 공감이 많은 순으로 정렬돼요.</p>
         <button class="saved-toggle" id="savedToggle" type="button" aria-expanded="false" aria-controls="savedForm">
           <span>➕ 맛집 등록하기</span><span class="chev">▼</span>
         </button>
@@ -1124,10 +1124,11 @@
       } catch { return new Set(); }
     }
     let likedIds = loadLikedIds();
-    function markLiked(id) {
-      likedIds.add(String(id));
+    function persistLikedIds() {
       try { localStorage.setItem(LIKED_KEY, JSON.stringify([...likedIds])); } catch {}
     }
+    function markLiked(id) { likedIds.add(String(id)); persistLikedIds(); }
+    function unmarkLiked(id) { likedIds.delete(String(id)); persistLikedIds(); }
     function hasLiked(id) { return likedIds.has(String(id)); }
 
     // 공감 +1 요청 (서버가 원자적으로 증가시키고 증가 후 값을 돌려준다)
@@ -1144,6 +1145,23 @@
         return { ok: true, likes: body.likes };
       } catch (e) {
         return { ok: false, error: "공감 서버에 연결하지 못했어요. 잠시 후 다시 시도해주세요." };
+      }
+    }
+
+    // 공감 취소(-1) 요청 (서버가 원자적으로 감소시키고, 0 미만으로는 내려가지 않는다)
+    async function postUnlikeRestaurant(id) {
+      try {
+        const res = await fetch("/api/unlike-restaurant", {
+          method: "POST",
+          headers: { "content-type": "application/json" },
+          body: JSON.stringify({ id })
+        });
+        let body = {};
+        try { body = await res.json(); } catch {}
+        if (!res.ok || !body.ok) return { ok: false, error: body.error };
+        return { ok: true, likes: body.likes };
+      } catch (e) {
+        return { ok: false, error: "공감 취소 서버에 연결하지 못했어요. 잠시 후 다시 시도해주세요." };
       }
     }
 
@@ -1242,34 +1260,37 @@
           li.appendChild(mapLink);
         }
 
-        // 공감(좋아요) 버튼: 👍 + 현재 공감 수. 한 기기에서 글당 한 번만 누를 수 있다.
+        // 공감(좋아요) 버튼: 👍 + 현재 공감 수. 한 기기에서 공감/취소를 토글할 수 있다.
+        // (로그인이 없어 서버는 누가 눌렀는지 모른다. "내가 공감했는지"는 이 기기의 localStorage로만 판단한다.)
         const likeBtn = document.createElement("button");
         likeBtn.className = "saved-like";
         likeBtn.type = "button";
-        const likeCount = Number(r.likes) || 0;
+        let likeCount = Number(r.likes) || 0;
         const renderLikeBtn = (count, liked) => {
-          likeBtn.textContent = `👍 ${count}`;
+          // 버튼이 '공감' 기능임을 글로 명확히 드러낸다. 공감한 상태면 '공감함'으로 바뀐다.
+          likeBtn.textContent = liked ? `👍 공감함 ${count}` : `👍 공감 ${count}`;
           likeBtn.classList.toggle("liked", liked);
-          likeBtn.disabled = liked;
-          likeBtn.title = liked ? "이미 공감했어요" : "이 맛집에 공감하기";
+          likeBtn.setAttribute("aria-pressed", liked ? "true" : "false");
+          likeBtn.title = liked ? "공감을 취소하려면 다시 누르세요" : "이 맛집이 좋다면 공감을 눌러보세요";
         };
         renderLikeBtn(likeCount, hasLiked(r.id));
         likeBtn.addEventListener("click", async () => {
-          if (hasLiked(r.id)) return;
-          likeBtn.disabled = true;
-          const result = await postLikeRestaurant(r.id);
+          const liked = hasLiked(r.id);   // 현재 공감 상태 → 반대로 토글
+          likeBtn.disabled = true;        // 연타로 중복 요청 나가는 것 방지
+          const result = liked ? await postUnlikeRestaurant(r.id) : await postLikeRestaurant(r.id);
+          likeBtn.disabled = false;
           if (!result.ok) {
-            setSavedStatus(result.error || "공감하지 못했어요. 잠시 후 다시 시도해주세요.", true);
-            likeBtn.disabled = false;
+            setSavedStatus(result.error || "처리하지 못했어요. 잠시 후 다시 시도해주세요.", true);
             return;
           }
-          markLiked(r.id);
-          // 서버가 돌려준 최신 값으로 반영. (없으면 로컬에서 +1)
-          const newCount = (typeof result.likes === "number") ? result.likes : likeCount + 1;
-          // savedRows의 해당 항목도 갱신해 두면, 다음 정렬/리렌더에 반영된다.
+          if (liked) unmarkLiked(r.id); else markLiked(r.id);
+          // 서버가 돌려준 최신 값 우선. 없으면 로컬에서 ±1 (음수 방지).
+          const fallback = liked ? Math.max(likeCount - 1, 0) : likeCount + 1;
+          likeCount = (typeof result.likes === "number") ? result.likes : fallback;
+          // savedRows의 해당 항목도 갱신해 두면 다음 정렬/리렌더에 반영된다.
           const target = savedRows.find(x => String(x.id) === String(r.id));
-          if (target) target.likes = newCount;
-          renderLikeBtn(newCount, true);
+          if (target) target.likes = likeCount;
+          renderLikeBtn(likeCount, !liked);
         });
         li.appendChild(likeBtn);
 
