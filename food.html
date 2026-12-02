@@ -306,6 +306,7 @@
           <div class="tags" id="tags"></div>
           <div class="result-actions">
             <button class="small-btn" id="prev" hidden>← 이전 메뉴</button>
+            <button class="small-btn" id="next" hidden>다음 메뉴 →</button>
             <button class="small-btn" id="again">🔄 다른 메뉴 추천</button>
             <button class="small-btn" id="favorite">♡ 마음에 들어요</button>
           </div>
@@ -675,7 +676,9 @@
       void result.offsetWidth;
       result.classList.add("show");
       updateFavoriteButton();
-      updatePrevButton();
+      // 찜에서 연 메뉴는 추천 히스토리 밖이므로 이전/다음 버튼은 숨긴다
+      document.getElementById("prev").hidden = true;
+      document.getElementById("next").hidden = true;
 
       // 식당 찾기 영역을 이 메뉴로 세팅하고 안내
       document.getElementById("finderFood").textContent = choice.name;
@@ -830,8 +833,9 @@
       });
 
       lastPick = null;
-      // 조건에 맞는 메뉴가 없는 화면에서는 이전 버튼을 숨긴다 (기록 위치는 그대로 유지)
+      // 조건에 맞는 메뉴가 없는 화면에서는 이전/다음 버튼을 숨긴다 (기록 위치는 그대로 유지)
       document.getElementById("prev").hidden = true;
+      document.getElementById("next").hidden = true;
       document.getElementById("emoji").textContent = "🤔";
       document.getElementById("foodName").textContent = "조건에 맞는 메뉴가 없어요";
       let msg = "선택하신 조건을 모두 만족하는 메뉴를 찾지 못했어요.";
@@ -929,10 +933,10 @@
       result.scrollIntoView({behavior:"smooth", block:"nearest"});
     }
 
-    // '← 이전 메뉴' 버튼: 더 과거 기록이 있을 때만 보이게 한다
+    // 이전/다음 버튼: 기록에서 더 과거/미래가 있을 때만 각각 보이게 한다
     function updatePrevButton() {
-      const prevBtn = document.getElementById("prev");
-      prevBtn.hidden = !(pickIndex > 0);
+      document.getElementById("prev").hidden = !(pickIndex > 0);
+      document.getElementById("next").hidden = !(pickIndex < pickHistory.length - 1);
     }
 
     function showPreviousPick() {
@@ -941,9 +945,16 @@
       showPick();
     }
 
+    function showNextPick() {
+      if (pickIndex >= pickHistory.length - 1) return;
+      pickIndex++;
+      showPick();
+    }
+
     document.getElementById("pick").addEventListener("click", recommendFood);
     document.getElementById("again").addEventListener("click", recommendFood);
     document.getElementById("prev").addEventListener("click", showPreviousPick);
+    document.getElementById("next").addEventListener("click", showNextPick);
     document.getElementById("favorite").addEventListener("click", function() {
       if (!lastPick) return;
       if (isFavorite(lastPick.name)) {
@@ -985,6 +996,7 @@
       pickHistory = [];
       pickIndex = -1;
       document.getElementById("prev").hidden = true;
+      document.getElementById("next").hidden = true;
     });
 
     // ===== 가까운 식당 찾기 (OpenStreetMap) =====
