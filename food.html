@@ -1715,6 +1715,27 @@
           refreshPayerOptions();
         });
         name.addEventListener("input", refreshPayerOptions);
+        // 이름 칸에서 Enter: 다음 사람 이름 칸으로 이동(마우스로 옮길 필요 없이 연속 입력).
+        // 마지막 사람이면 바로 계산을 실행한다.
+        name.addEventListener("keydown", (e) => {
+          if (e.key !== "Enter") return;
+          e.preventDefault();
+          const names = [...dutchPeopleEl.querySelectorAll(".dp-name")];
+          const pos = names.indexOf(e.target);
+          const next = names[pos + 1];
+          if (next) {
+            next.focus();
+            next.select();
+          } else {
+            document.getElementById("dutchCalc").click();
+          }
+        });
+        // 금액 칸에서 Enter: 바로 계산 실행
+        amount.addEventListener("keydown", (e) => {
+          if (e.key !== "Enter") return;
+          e.preventDefault();
+          document.getElementById("dutchCalc").click();
+        });
         row.classList.toggle("excluded", !check.checked);
         amount.disabled = !check.checked;
 
@@ -1890,6 +1911,13 @@
     dutchTotalEl.addEventListener("input", updateDutchTotalHint);
 
     dutchCountEl.addEventListener("input", renderDutchPeople);
+    // 인원수 칸에서 Enter: 첫 사람 이름 칸으로 포커스를 옮겨 바로 이름을 입력하게 한다.
+    dutchCountEl.addEventListener("keydown", (e) => {
+      if (e.key !== "Enter") return;
+      e.preventDefault();
+      const first = dutchPeopleEl.querySelector(".dp-name");
+      if (first) { first.focus(); first.select(); }
+    });
     document.getElementById("dutchCalc").addEventListener("click", calcDutch);
     document.getElementById("dutchReset").addEventListener("click", () => {
       dutchTotalEl.value = "";
