@@ -129,8 +129,11 @@
     .fav-item .fav-body { flex: 1; min-width: 0; }
     .fav-item .fav-name { font-weight: 800; font-size: 15px; }
     .fav-item .fav-meta { color: var(--muted); font-size: 12px; margin-top: 2px; }
+    .fav-item .fav-find { flex: none; display: inline-flex; align-items: center; gap: 4px; border: 1px solid #cfe3cf; background: #e4efe4; color: var(--green); border-radius: 10px; padding: 7px 11px; font-size: 13px; font-weight: 800; cursor: pointer; white-space: nowrap; transition: .15s; }
+    .fav-item .fav-find:hover { background: #d4e8d4; }
     .fav-item .fav-remove { border: 0; background: transparent; color: #c6b9ab; font-size: 22px; line-height: 1; cursor: pointer; padding: 4px 6px; border-radius: 8px; flex: none; }
     .fav-item .fav-remove:hover { background: #fdeee7; color: #d95f2d; }
+    @media (max-width: 600px) { .fav-item { flex-wrap: wrap; } .fav-item .fav-find { margin-left: auto; } }
     .restaurant-finder { margin-top: 24px; padding-top: 22px; border-top: 1px dashed var(--line); }
     .finder-title { font-size: 16px; font-weight: 800; margin: 0 0 6px; }
     .finder-desc { color: var(--muted); font-size: 13px; margin: 0 0 14px; line-height: 1.6; }
@@ -613,6 +616,14 @@
         body.appendChild(nameEl);
         body.appendChild(metaEl);
 
+        // 이 메뉴를 파는 식당을 찾는 버튼: 누르면 메뉴 추천 영역의 '식당 찾기'를 이 메뉴로 연다.
+        const findBtn = document.createElement("button");
+        findBtn.className = "fav-find";
+        findBtn.type = "button";
+        findBtn.textContent = "📍 식당 찾기";
+        findBtn.title = `${food.name} 파는 가까운 식당 찾기`;
+        findBtn.addEventListener("click", () => findRestaurantsForFavorite(food));
+
         const removeBtn = document.createElement("button");
         removeBtn.className = "fav-remove";
         removeBtn.title = "삭제";
@@ -622,6 +633,7 @@
 
         li.appendChild(emoji);
         li.appendChild(body);
+        li.appendChild(findBtn);
         li.appendChild(removeBtn);
         list.appendChild(li);
       });
@@ -631,6 +643,48 @@
       saveFavorites();
       renderFavorites();
       if (lastPick && lastPick.name === name) updateFavoriteButton();
+    }
+
+    // 찜한 메뉴의 '📍 식당 찾기': 메뉴 추천 영역의 결과/식당 찾기 UI를 이 메뉴로 열어
+    // 기존 식당 검색 기능(시/도·구 선택, 현재 위치)을 그대로 쓰게 한다.
+    function findRestaurantsForFavorite(fav) {
+      // 추천 탭으로 전환 (식당 찾기 UI가 그 탭 안에 있음)
+      document.getElementById("tabRecommend").click();
+
+      // 전체 메뉴 목록에서 같은 이름을 찾아 완전한 메뉴 객체로 선택. 없으면 찜 데이터로 대체.
+      const full = foods.find(f => f.name === fav.name);
+      const choice = full || {
+        name: fav.name, emoji: fav.emoji || "🍽️",
+        category: fav.category || "", type: "",
+        desc: "", price: fav.price || "", tags: []
+      };
+      // 찜에서 온 선택은 추천 히스토리에 섞지 않는다 (이전 메뉴 버튼과 혼동 방지)
+      lastPick = choice;
+
+      document.getElementById("emoji").textContent = choice.emoji;
+      document.getElementById("foodName").textContent = choice.name;
+      document.getElementById("description").textContent =
+        [choice.desc, choice.price].filter(Boolean).join(" ") || "찜한 메뉴예요.";
+      document.getElementById("tags").innerHTML =
+        [choice.category, choice.type, ...(choice.tags || [])]
+          .filter(Boolean)
+          .map(tag => `<span class="tag">${tag}</span>`).join("");
+
+      const result = document.getElementById("result");
+      result.classList.remove("show");
+      void result.offsetWidth;
+      result.classList.add("show");
+      updateFavoriteButton();
+      updatePrevButton();
+
+      // 식당 찾기 영역을 이 메뉴로 세팅하고 안내
+      document.getElementById("finderFood").textContent = choice.name;
+      document.getElementById("restaurantList").innerHTML = "";
+      document.getElementById("finderStatus").classList.remove("error");
+      setStatus(`'${choice.name}' 파는 식당을 찾아볼게요. 아래에서 지역을 고르거나 '현재 위치'를 눌러주세요.`);
+
+      // 식당 찾기 영역으로 스크롤
+      document.querySelector(".restaurant-finder").scrollIntoView({ behavior: "smooth", block: "center" });
     }
     function updateFavoriteButton() {
       const btn = document.getElementById("favorite");
