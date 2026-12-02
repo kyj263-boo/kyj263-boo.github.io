@@ -298,6 +298,7 @@
           <p class="food-desc" id="description"></p>
           <div class="tags" id="tags"></div>
           <div class="result-actions">
+            <button class="small-btn" id="prev" hidden>← 이전 메뉴</button>
             <button class="small-btn" id="again">🔄 다른 메뉴 추천</button>
             <button class="small-btn" id="favorite">♡ 마음에 들어요</button>
           </div>
@@ -558,6 +559,10 @@
 
     let selectedCategory = "전체";
     let lastPick = null;
+    // 추천 기록: 추천받을 때마다 쌓이고, '← 이전 메뉴'로 과거 추천을 다시 볼 수 있다.
+    // pickIndex는 현재 보고 있는 기록의 위치. 뒤로 간 상태에서 새로 추천하면 그 이후 기록은 버린다.
+    let pickHistory = [];
+    let pickIndex = -1;
 
     // ===== 마음에 든 메뉴 (localStorage 즐겨찾기) =====
     const FAV_KEY = "foodPicker.favorites";
@@ -767,6 +772,8 @@
       });
 
       lastPick = null;
+      // 조건에 맞는 메뉴가 없는 화면에서는 이전 버튼을 숨긴다 (기록 위치는 그대로 유지)
+      document.getElementById("prev").hidden = true;
       document.getElementById("emoji").textContent = "🤔";
       document.getElementById("foodName").textContent = "조건에 맞는 메뉴가 없어요";
       let msg = "선택하신 조건을 모두 만족하는 메뉴를 찾지 못했어요.";
@@ -824,6 +831,23 @@
         if (alternatives.length) pool = alternatives;
       }
       const choice = pool[Math.floor(Math.random() * pool.length)];
+
+      // 뒤로 가 있던 상태에서 새로 추천하면 그 이후 기록은 버리고 새 메뉴를 쌓는다 (브라우저 히스토리와 동일)
+      if (pickIndex < pickHistory.length - 1) {
+        pickHistory = pickHistory.slice(0, pickIndex + 1);
+      }
+      // 추천 조건(인원)에 따라 태그가 달라지므로 그 시점의 people 값도 함께 저장
+      pickHistory.push({ food: choice, people });
+      pickIndex = pickHistory.length - 1;
+      showPick();
+    }
+
+    // 현재 pickIndex가 가리키는 추천을 화면에 그린다. 추천/이전 버튼이 공유한다.
+    function showPick() {
+      const entry = pickHistory[pickIndex];
+      if (!entry) return;
+      const choice = entry.food;
+      const people = entry.people;
       lastPick = choice;
 
       document.getElementById("emoji").textContent = choice.emoji;
@@ -838,6 +862,7 @@
       void result.offsetWidth;
       result.classList.add("show");
       updateFavoriteButton();
+      updatePrevButton();
       // 메뉴가 바뀌면 식당 찾기 영역 갱신
       document.getElementById("finderFood").textContent = choice.name;
       document.getElementById("restaurantList").innerHTML = "";
@@ -846,8 +871,21 @@
       result.scrollIntoView({behavior:"smooth", block:"nearest"});
     }
 
+    // '← 이전 메뉴' 버튼: 더 과거 기록이 있을 때만 보이게 한다
+    function updatePrevButton() {
+      const prevBtn = document.getElementById("prev");
+      prevBtn.hidden = !(pickIndex > 0);
+    }
+
+    function showPreviousPick() {
+      if (pickIndex <= 0) return;
+      pickIndex--;
+      showPick();
+    }
+
     document.getElementById("pick").addEventListener("click", recommendFood);
     document.getElementById("again").addEventListener("click", recommendFood);
+    document.getElementById("prev").addEventListener("click", showPreviousPick);
     document.getElementById("favorite").addEventListener("click", function() {
       if (!lastPick) return;
       if (isFavorite(lastPick.name)) {
@@ -885,6 +923,10 @@
       document.getElementById("people").value = "상관없음";
       document.getElementById("result").classList.remove("show");
       lastPick = null;
+      // 초기화하면 추천 기록도 비운다
+      pickHistory = [];
+      pickIndex = -1;
+      document.getElementById("prev").hidden = true;
     });
 
     // ===== 가까운 식당 찾기 (OpenStreetMap) =====
