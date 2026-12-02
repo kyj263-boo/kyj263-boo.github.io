@@ -189,6 +189,10 @@
     .saved-item .saved-meta { color: #6b6258; font-size: 15px; margin-top: 4px; overflow-wrap: break-word; line-height: 1.5; }
     .saved-item .saved-map { flex: none; display: inline-flex; align-items: center; gap: 4px; text-decoration: none; font-size: 13px; font-weight: 800; color: var(--green); background: #e4efe4; border: 1px solid #cfe3cf; padding: 8px 12px; border-radius: 10px; white-space: nowrap; }
     .saved-item .saved-map:hover { background: #d4e8d4; }
+    .saved-item .saved-like { flex: none; display: inline-flex; align-items: center; gap: 4px; border: 1px solid #f0d8c6; background: #fff6ef; color: var(--orange-dark); border-radius: 10px; padding: 8px 12px; font-size: 13px; font-weight: 800; cursor: pointer; white-space: nowrap; transition: .15s; }
+    .saved-item .saved-like:hover:not(:disabled) { background: #ffeede; }
+    .saved-item .saved-like.liked { background: #fff0e7; border-color: #f4a47e; color: #c95226; cursor: default; }
+    .saved-item .saved-like:disabled { cursor: default; }
     .saved-item .saved-actions { flex: none; display: flex; gap: 6px; }
     .saved-item .saved-edit, .saved-item .saved-delete { border: 1px solid var(--line); background: white; border-radius: 10px; padding: 8px 11px; font-size: 13px; font-weight: 800; cursor: pointer; white-space: nowrap; }
     .saved-item .saved-edit { color: #5d554c; }
@@ -1109,6 +1113,40 @@
     // 현재 표시 중인 추천 맛집 목록
     let savedRows = [];
 
+    // 공감: 한 기기에서 글당 한 번만 누르도록 localStorage로 기억한다.
+    // (로그인이 없는 공개 게시판이라 다른 기기/브라우저에서는 다시 누를 수 있다.)
+    const LIKED_KEY = "foodPicker.likedRestaurants";
+    function loadLikedIds() {
+      try {
+        const raw = localStorage.getItem(LIKED_KEY);
+        const arr = raw ? JSON.parse(raw) : [];
+        return new Set(Array.isArray(arr) ? arr.map(String) : []);
+      } catch { return new Set(); }
+    }
+    let likedIds = loadLikedIds();
+    function markLiked(id) {
+      likedIds.add(String(id));
+      try { localStorage.setItem(LIKED_KEY, JSON.stringify([...likedIds])); } catch {}
+    }
+    function hasLiked(id) { return likedIds.has(String(id)); }
+
+    // 공감 +1 요청 (서버가 원자적으로 증가시키고 증가 후 값을 돌려준다)
+    async function postLikeRestaurant(id) {
+      try {
+        const res = await fetch("/api/like-restaurant", {
+          method: "POST",
+          headers: { "content-type": "application/json" },
+          body: JSON.stringify({ id })
+        });
+        let body = {};
+        try { body = await res.json(); } catch {}
+        if (!res.ok || !body.ok) return { ok: false, error: body.error };
+        return { ok: true, likes: body.likes };
+      } catch (e) {
+        return { ok: false, error: "공감 서버에 연결하지 못했어요. 잠시 후 다시 시도해주세요." };
+      }
+    }
+
     // created_at(ISO 문자열) -> "2026.11.06 15:30" 형식. 값이 없거나 이상하면 "" 반환.
     function formatSavedDate(value) {
       if (!value) return "";
@@ -1127,13 +1165,25 @@
     // 현재 선택된 상황 필터 ("전체"면 전부 표시)
     let selectedOccasion = "전체";
 
+    // 공감수 내림차순, 같으면 최신 등록(created_at) 먼저. (DB 정렬이 페이지로 나뉘어 올 수 있어 프런트에서도 보장)
+    function sortByLikesThenRecent(arr) {
+      return arr.slice().sort((a, b) => {
+        const la = Number(a.likes) || 0;
+        const lb = Number(b.likes) || 0;
+        if (lb !== la) return lb - la;
+        const ta = new Date(a.created_at).getTime() || 0;
+        const tb = new Date(b.created_at).getTime() || 0;
+        return tb - ta;
+      });
+    }
+
     function renderSavedRestaurants(rows) {
-      if (Array.isArray(rows)) savedRows = rows;
+      if (Array.isArray(rows)) savedRows = sortByLikesThenRecent(rows);
       const ul = document.getElementById("savedList");
       const empty = document.getElementById("savedEmpty");
       ul.textContent = ""; // 초기화 (innerHTML 미사용)
 
-      // 상황 필터 적용
+      // 상황 필터 적용 (savedRows는 이미 정렬된 상태라 필터링해도 순서 유지)
       const list = selectedOccasion === "전체"
         ? savedRows
         : savedRows.filter(r => r.occasion === selectedOccasion);
@@ -1191,6 +1241,37 @@
           mapLink.textContent = "🗺️ 지도보기";
           li.appendChild(mapLink);
         }
+
+        // 공감(좋아요) 버튼: 👍 + 현재 공감 수. 한 기기에서 글당 한 번만 누를 수 있다.
+        const likeBtn = document.createElement("button");
+        likeBtn.className = "saved-like";
+        likeBtn.type = "button";
+        const likeCount = Number(r.likes) || 0;
+        const renderLikeBtn = (count, liked) => {
+          likeBtn.textContent = `👍 ${count}`;
+          likeBtn.classList.toggle("liked", liked);
+          likeBtn.disabled = liked;
+          likeBtn.title = liked ? "이미 공감했어요" : "이 맛집에 공감하기";
+        };
+        renderLikeBtn(likeCount, hasLiked(r.id));
+        likeBtn.addEventListener("click", async () => {
+          if (hasLiked(r.id)) return;
+          likeBtn.disabled = true;
+          const result = await postLikeRestaurant(r.id);
+          if (!result.ok) {
+            setSavedStatus(result.error || "공감하지 못했어요. 잠시 후 다시 시도해주세요.", true);
+            likeBtn.disabled = false;
+            return;
+          }
+          markLiked(r.id);
+          // 서버가 돌려준 최신 값으로 반영. (없으면 로컬에서 +1)
+          const newCount = (typeof result.likes === "number") ? result.likes : likeCount + 1;
+          // savedRows의 해당 항목도 갱신해 두면, 다음 정렬/리렌더에 반영된다.
+          const target = savedRows.find(x => String(x.id) === String(r.id));
+          if (target) target.likes = newCount;
+          renderLikeBtn(newCount, true);
+        });
+        li.appendChild(likeBtn);
 
         // 수정/삭제 버튼 (누르면 비밀번호를 물어본다. 비번은 등록할 때 정한 값)
         const actions = document.createElement("div");
@@ -1339,7 +1420,9 @@
           const to = from + PAGE - 1;
           const { data, error } = await sb
             .from(SAVED_TABLE)
-            .select("id, restaurant_name, menu_name, menu_emoji, category, cuisine, address, price_range, features, occasion, lat, lon, created_at")
+            .select("id, restaurant_name, menu_name, menu_emoji, category, cuisine, address, price_range, features, occasion, lat, lon, created_at, likes")
+            // 공감수 많은 순 → 같으면 최신 등록 순
+            .order("likes", { ascending: false, nullsFirst: false })
             .order("created_at", { ascending: false })
             .range(from, to);
           if (error) {
