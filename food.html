@@ -2300,13 +2300,9 @@
       if (!feed) return;
       const emptyEl = document.getElementById("shortsEmpty");
 
-      // 영상 목록. videoId에 실제 유튜브 '숏츠' 영상 ID를 넣으면 재생됩니다.
-      // (유튜브 URL youtube.com/shorts/<ID> 또는 youtu.be/<ID> 의 <ID> 부분)
-      // 출처 표기를 위해 channel/channelUrl을 함께 적습니다. 저작권은 각 채널에 있습니다.
-      // videoId가 비어있거나 잘못되면 자동으로 대체 화면(안내)이 표시됩니다.
-      const shortsData = [
-        { videoId: "PIiotkA9pqA", name: "먹방 숏츠", desc: "맛있게 즐기는 먹방 한 입!", channel: "YouTube에서 보기", channelUrl: "https://youtube.com/shorts/PIiotkA9pqA" }
-      ];
+      // 영상 목록은 서버 함수(/api/youtube-shorts)가 YouTube Data API로 자동 검색해 채운다.
+      // (API 키는 서버 환경변수에만 있고 브라우저엔 노출되지 않는다)
+      let shortsLoaded = false;
 
       // 한 영상 카드 생성
       function buildCard(item, index) {
@@ -2470,13 +2466,26 @@
         }
       });
 
-      // 렌더
-      const valid = Array.isArray(shortsData) ? shortsData : [];
-      if (valid.length === 0) {
-        feed.hidden = true;
-        emptyEl.hidden = false;
-      } else {
-        const cards = valid.map((item, i) => {
+      // 받아온 영상 목록을 카드로 렌더 + 자동재생 옵저버 연결
+      function renderShorts(items) {
+        feed.textContent = "";
+        if (!Array.isArray(items) || items.length === 0) {
+          feed.hidden = true;
+          emptyEl.hidden = false;
+          emptyEl.textContent = "표시할 먹방 영상이 없어요. 잠시 후 다시 시도해 주세요.";
+          return;
+        }
+        feed.hidden = false;
+        emptyEl.hidden = true;
+        // 서버 응답(title) → 카드(name) 매핑
+        const cards = items.map((it, i) => {
+          const item = {
+            videoId: it.videoId,
+            name: it.title || it.name || "먹방 영상",
+            desc: it.desc || "",
+            channel: it.channel || "",
+            channelUrl: it.channelUrl || ""
+          };
           const card = buildCard(item, i);
           feed.appendChild(card);
           return { card, item };
@@ -2498,6 +2507,34 @@
           cards.forEach(c => { if (c.card.dataset.videoId) io.observe(c.card); });
         }
       }
+
+      // 서버 함수에서 먹방 숏츠를 받아온다. (탭을 처음 열 때 1회)
+      async function loadShorts() {
+        if (shortsLoaded) return;
+        shortsLoaded = true;
+        feed.hidden = true;
+        emptyEl.hidden = false;
+        emptyEl.textContent = "먹방 영상을 불러오는 중…";
+        try {
+          const res = await fetch("/api/youtube-shorts?q=" + encodeURIComponent("먹방 쇼츠"));
+          const data = await res.json();
+          if (!res.ok || !data.ok) {
+            emptyEl.textContent = (data && data.error) ? data.error : "영상을 불러오지 못했어요. 잠시 후 다시 시도해 주세요.";
+            feed.hidden = true;
+            shortsLoaded = false;   // 실패 시 다음에 다시 시도할 수 있게
+            return;
+          }
+          renderShorts(data.items);
+        } catch (e) {
+          emptyEl.textContent = "영상 서버에 연결하지 못했어요. 잠시 후 다시 시도해 주세요.";
+          feed.hidden = true;
+          shortsLoaded = false;
+        }
+      }
+
+      // 숏츠 탭을 처음 열 때 로드 (다른 탭 성능에 영향 안 주도록 지연 로드)
+      const shortsTabBtn = document.getElementById("tabShorts");
+      if (shortsTabBtn) shortsTabBtn.addEventListener("click", loadShorts);
     })();
 
     // 🎡 메뉴 돌림판 (독립 모듈 — 저장/서버 없음, Canvas + 바닐라 JS)
