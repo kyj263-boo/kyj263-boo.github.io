@@ -76,6 +76,32 @@
     .ladder-bottom .ll-cell { color:#537b5b; margin-top:6px; overflow-wrap:break-word; }
     .ladder-bottom .ll-cell.revealed { color:#c95226; font-weight:900; }
     @media (max-width:600px){ .ladder-labels .ll-cell, .ladder-top .ll-cell button { font-size:11px; } }
+    /* 📺 먹방 숏츠: 세로 스크롤-스냅 피드 */
+    .shorts-feed { height: min(78vh, 720px); overflow-y: auto; scroll-snap-type: y mandatory; border-radius: 18px; background: #000; outline: none; -webkit-overflow-scrolling: touch; }
+    .shorts-feed:focus-visible { box-shadow: 0 0 0 3px #f4a47e; }
+    .shorts-card { position: relative; height: 100%; scroll-snap-align: start; scroll-snap-stop: always; display: flex; align-items: center; justify-content: center; background: #111; overflow: hidden; }
+    /* 9:16 세로 영상을 화면 높이에 맞춰 중앙 배치 */
+    .shorts-media { position: relative; width: 100%; height: 100%; max-width: calc((min(78vh,720px)) * 9 / 16); margin: 0 auto; background: #000; }
+    .shorts-media iframe, .shorts-media .shorts-thumb { position: absolute; inset: 0; width: 100%; height: 100%; border: 0; display: block; }
+    .shorts-thumb { object-fit: cover; }
+    /* 썸네일 위 재생 버튼 */
+    .shorts-play { position: absolute; inset: 0; margin: auto; width: 74px; height: 74px; border: 0; border-radius: 50%; background: rgba(0,0,0,.55); color: #fff; font-size: 30px; cursor: pointer; display: grid; place-items: center; z-index: 3; transition: background .15s, transform .1s; }
+    .shorts-play:hover { background: rgba(240,120,67,.9); }
+    .shorts-play:focus-visible { outline: 3px solid #f4a47e; outline-offset: 2px; }
+    .shorts-play:active { transform: scale(.94); }
+    /* 하단 정보 오버레이 */
+    .shorts-info { position: absolute; left: 0; right: 0; bottom: 0; padding: 40px 16px 16px; background: linear-gradient(to top, rgba(0,0,0,.78), transparent); color: #fff; z-index: 2; pointer-events: none; }
+    .shorts-info .si-name { font-size: 19px; font-weight: 900; letter-spacing: -.02em; }
+    .shorts-info .si-desc { font-size: 13.5px; line-height: 1.5; margin-top: 4px; opacity: .92; }
+    .shorts-info .si-credit { font-size: 11px; margin-top: 7px; opacity: .8; }
+    .shorts-info .si-credit a { color: #ffd9c2; pointer-events: auto; }
+    /* 영상 로드 실패/빈 영상 대체 화면 */
+    .shorts-fallback { position: absolute; inset: 0; display: grid; place-items: center; text-align: center; padding: 24px; color: #e8e0d8; background: radial-gradient(circle at 50% 35%, #3a322b, #1a1713); z-index: 1; }
+    .shorts-fallback .sf-emoji { font-size: 52px; }
+    .shorts-fallback .sf-msg { margin-top: 10px; font-size: 14px; line-height: 1.6; }
+    .shorts-credit { color: #a69b8e; font-size: 11.5px; margin: 12px 0 0; line-height: 1.5; text-align: center; }
+    .shorts-empty { color: #a69b8e; font-size: 14px; text-align: center; margin: 14px 0 0; }
+    @media (max-width: 600px) { .shorts-feed { height: 80vh; } }
     .eyebrow { display: inline-block; padding: 7px 13px; border-radius: 99px; background: #fff0e5; color: var(--orange-dark); font-size: 12px; font-weight: 800; letter-spacing: .08em; }
     h1 { font-size: clamp(34px, 7vw, 58px); line-height: 1.12; margin: 16px 0 10px; letter-spacing: -.06em; }
     h1 span { color: var(--orange); }
@@ -274,6 +300,7 @@
       <button class="tab-btn" id="tabBoard" role="tab" aria-selected="false" aria-controls="colBoard" type="button">👍 추천 맛집</button>
       <button class="tab-btn" id="tabDutch" role="tab" aria-selected="false" aria-controls="colDutch" type="button">💰 더치페이</button>
       <button class="tab-btn" id="tabLadder" role="tab" aria-selected="false" aria-controls="colLadder" type="button">🪜 사다리타기</button>
+      <button class="tab-btn" id="tabShorts" role="tab" aria-selected="false" aria-controls="colShorts" type="button">📺 먹방 숏츠</button>
     </div>
 
     <div class="layout">
@@ -573,6 +600,17 @@
       </div>
     </section>
     </div><!-- /.col-ladder -->
+
+    <div class="col col-shorts" id="colShorts" role="tabpanel" aria-labelledby="tabShorts" hidden>
+    <section class="panel shorts-panel" aria-label="먹방 숏츠">
+      <h2 class="section-title">📺 먹방 숏츠</h2>
+      <p class="finder-desc" style="margin-bottom:14px;">세로 영상을 <strong>위아래로 넘겨</strong> 다음 먹방을 보세요. 영상은 <strong>재생 버튼</strong>을 눌러야 재생됩니다. (키보드 ↑/↓ 또는 J/K로 넘기기, Enter/Space로 재생)</p>
+      <!-- 세로 스와이프 영역: 각 카드가 한 화면씩 scroll-snap -->
+      <div class="shorts-feed" id="shortsFeed" tabindex="0" role="list" aria-label="먹방 숏츠 목록"></div>
+      <p class="shorts-empty" id="shortsEmpty" hidden>표시할 먹방 영상이 없어요. 잠시 후 다시 시도해 주세요.</p>
+      <p class="shorts-credit">영상 출처: YouTube. 각 영상의 저작권은 해당 채널에 있으며, YouTube 공식 임베드로 재생됩니다.</p>
+    </section>
+    </div><!-- /.col-shorts -->
     </div><!-- /.layout -->
 
     <footer>오늘의 한 끼가 작은 행복이 되길 바랍니다 ♡</footer>
@@ -1959,7 +1997,8 @@
       { tab: "tabRecommend", col: "colRecommend" },
       { tab: "tabBoard", col: "colBoard" },
       { tab: "tabDutch", col: "colDutch" },
-      { tab: "tabLadder", col: "colLadder" }
+      { tab: "tabLadder", col: "colLadder" },
+      { tab: "tabShorts", col: "colShorts" }
     ];
     function switchTab(which) {
       TABS.forEach(t => {
@@ -1974,6 +2013,7 @@
     document.getElementById("tabBoard").addEventListener("click", () => switchTab("tabBoard"));
     document.getElementById("tabDutch").addEventListener("click", () => switchTab("tabDutch"));
     document.getElementById("tabLadder").addEventListener("click", () => switchTab("tabLadder"));
+    document.getElementById("tabShorts").addEventListener("click", () => switchTab("tabShorts"));
 
     // ===== 더치페이 계산 (저장 없음, 100원 단위, 잔돈은 결제자 흡수) =====
     const dutchCountEl = document.getElementById("dutchCount");
@@ -2254,6 +2294,160 @@
     loadSavedRestaurants();
 
     // ========================================================================
+    // 📺 먹방 숏츠 (독립 모듈 — 유튜브 공식 임베드, 자동재생 없음, 한 번에 하나만)
+    (function () {
+      const feed = document.getElementById("shortsFeed");
+      if (!feed) return;
+      const emptyEl = document.getElementById("shortsEmpty");
+
+      // 영상 목록. videoId에 실제 유튜브 '숏츠' 영상 ID를 넣으면 재생됩니다.
+      // (유튜브 URL youtube.com/shorts/<ID> 또는 youtu.be/<ID> 의 <ID> 부분)
+      // 출처 표기를 위해 channel/channelUrl을 함께 적습니다. 저작권은 각 채널에 있습니다.
+      // videoId가 비어있거나 잘못되면 자동으로 대체 화면(안내)이 표시됩니다.
+      const shortsData = [
+        { videoId: "", name: "삼겹살 구이", desc: "노릇하게 구워지는 삼겹살의 지글지글 사운드!", channel: "", channelUrl: "" },
+        { videoId: "", name: "마라탕", desc: "얼얼하고 칼칼한 마라탕 한 그릇 비우기.", channel: "", channelUrl: "" },
+        { videoId: "", name: "치즈 폭포 피자", desc: "쭉 늘어나는 치즈의 마법.", channel: "", channelUrl: "" }
+      ];
+
+      let activeIframe = null;   // 현재 재생 중인 iframe (한 번에 하나만)
+
+      // 한 영상 카드 생성
+      function buildCard(item, index) {
+        const card = document.createElement("div");
+        card.className = "shorts-card";
+        card.setAttribute("role", "listitem");
+
+        const media = document.createElement("div");
+        media.className = "shorts-media";
+
+        const hasVideo = typeof item.videoId === "string" && item.videoId.trim().length > 0;
+
+        if (hasVideo) {
+          // 썸네일 (유튜브 공개 썸네일). 로드 실패 시 대체 화면으로 교체.
+          const thumb = document.createElement("img");
+          thumb.className = "shorts-thumb";
+          thumb.src = `https://i.ytimg.com/vi/${encodeURIComponent(item.videoId)}/hqdefault.jpg`;
+          thumb.alt = `${item.name} 썸네일`;
+          thumb.loading = "lazy";
+          thumb.addEventListener("error", () => { showFallback(media, item); });
+          media.appendChild(thumb);
+
+          // 재생 버튼 (키보드로도 조작 가능한 실제 button)
+          const play = document.createElement("button");
+          play.className = "shorts-play";
+          play.type = "button";
+          play.setAttribute("aria-label", `${item.name} 영상 재생`);
+          play.textContent = "▶";
+          play.addEventListener("click", () => playVideo(media, item, play, thumb));
+          media.appendChild(play);
+        } else {
+          showFallback(media, item);
+        }
+
+        // 하단 정보 오버레이 (이름 + 설명 + 출처)
+        const info = document.createElement("div");
+        info.className = "shorts-info";
+        const nm = document.createElement("div");
+        nm.className = "si-name";
+        nm.textContent = item.name || "먹방 영상";
+        const ds = document.createElement("div");
+        ds.className = "si-desc";
+        ds.textContent = item.desc || "";
+        info.appendChild(nm);
+        info.appendChild(ds);
+        if (item.channel) {
+          const cr = document.createElement("div");
+          cr.className = "si-credit";
+          if (item.channelUrl) {
+            cr.append("출처: ");
+            const a = document.createElement("a");
+            a.href = item.channelUrl;
+            a.target = "_blank";
+            a.rel = "noopener";
+            a.textContent = item.channel;
+            cr.appendChild(a);
+            cr.append(" (YouTube)");
+          } else {
+            cr.textContent = `출처: ${item.channel} (YouTube)`;
+          }
+          info.appendChild(cr);
+        }
+        media.appendChild(info);
+        card.appendChild(media);
+        return card;
+      }
+
+      // 대체 화면 (영상 없음/로드 실패)
+      function showFallback(media, item) {
+        // 기존 썸네일/버튼 제거
+        media.querySelectorAll(".shorts-thumb, .shorts-play").forEach(el => el.remove());
+        if (media.querySelector(".shorts-fallback")) return;
+        const fb = document.createElement("div");
+        fb.className = "shorts-fallback";
+        const emo = document.createElement("div");
+        emo.className = "sf-emoji";
+        emo.textContent = "🍽️";
+        const msg = document.createElement("div");
+        msg.className = "sf-msg";
+        msg.textContent = (typeof item.videoId === "string" && item.videoId.trim())
+          ? "영상을 불러오지 못했어요."
+          : "아직 영상이 등록되지 않았어요.";
+        fb.appendChild(emo);
+        fb.appendChild(msg);
+        media.insertBefore(fb, media.firstChild);
+      }
+
+      // 재생: 사용자가 버튼을 눌렀을 때만 iframe을 삽입(= 그때 재생). 다른 영상은 정지(iframe 제거).
+      function playVideo(media, item, playBtn, thumb) {
+        // 이미 재생 중인 다른 영상이 있으면 정지
+        if (activeIframe) {
+          activeIframe.remove();
+          activeIframe = null;
+          // 이전 카드의 재생 버튼/썸네일 다시 보이기
+          document.querySelectorAll(".shorts-play[hidden]").forEach(b => { b.hidden = false; });
+          document.querySelectorAll(".shorts-thumb[hidden]").forEach(t => { t.hidden = false; });
+        }
+        const iframe = document.createElement("iframe");
+        // 사용자 제스처(클릭) 이후이므로 autoplay 허용. mute=0 (소리도 사용자가 재생을 눌러 시작).
+        iframe.src = `https://www.youtube-nocookie.com/embed/${encodeURIComponent(item.videoId)}?autoplay=1&rel=0&playsinline=1`;
+        iframe.title = `${item.name} 먹방 영상`;
+        iframe.allow = "autoplay; encrypted-media; picture-in-picture";
+        iframe.setAttribute("allowfullscreen", "");
+        iframe.addEventListener("error", () => { showFallback(media, item); });
+        media.appendChild(iframe);
+        if (thumb) thumb.hidden = true;
+        if (playBtn) playBtn.hidden = true;
+        activeIframe = iframe;
+      }
+
+      // 키보드: 피드에서 ↑/↓, J/K로 카드 넘기기
+      function currentIndex() {
+        return Math.round(feed.scrollTop / feed.clientHeight);
+      }
+      function scrollToCard(i) {
+        const n = feed.children.length;
+        const idx = Math.max(0, Math.min(n - 1, i));
+        feed.scrollTo({ top: idx * feed.clientHeight, behavior: "smooth" });
+      }
+      feed.addEventListener("keydown", (e) => {
+        if (e.key === "ArrowDown" || e.key === "j" || e.key === "J") {
+          e.preventDefault(); scrollToCard(currentIndex() + 1);
+        } else if (e.key === "ArrowUp" || e.key === "k" || e.key === "K") {
+          e.preventDefault(); scrollToCard(currentIndex() - 1);
+        }
+      });
+
+      // 렌더
+      const valid = Array.isArray(shortsData) ? shortsData : [];
+      if (valid.length === 0) {
+        feed.hidden = true;
+        emptyEl.hidden = false;
+      } else {
+        valid.forEach((item, i) => feed.appendChild(buildCard(item, i)));
+      }
+    })();
+
     // 🎡 메뉴 돌림판 (독립 모듈 — 저장/서버 없음, Canvas + 바닐라 JS)
     // 동작: 메뉴를 2개 이상 담고 '돌리기'를 누르면, 먼저 당첨 인덱스를 무작위로 정한 뒤
     //       그 칸이 포인터(위쪽 ▼)에 정확히 멈추도록 회전 각도를 역산한다.
