@@ -117,6 +117,10 @@
     .small-btn { border: 1px solid var(--line); background: white; color: #5d554c; border-radius: 11px; padding: 10px 13px; cursor: pointer; font-size: 13px; font-weight: 800; }
     .small-btn:hover { background: #fff6ef; }
     .hint { text-align: center; color: #a69b8e; font-size: 12px; margin: 18px 0 0; }
+    /* 첫 방문자용 짧은 사용 안내 */
+    .how-to { display: flex; align-items: flex-start; gap: 10px; background: #fff0e5; border: 1px solid #f6d8c5; border-radius: 14px; padding: 13px 15px; margin-bottom: 20px; color: #8a6a53; font-size: 13.5px; line-height: 1.6; }
+    .how-to .ht-icon { flex: none; font-size: 18px; line-height: 1.4; }
+    .how-to b { color: var(--orange-dark); font-weight: 800; }
     .favorites { margin-top: 22px; }
     .favorites-head { display: flex; align-items: center; justify-content: space-between; gap: 12px; margin-bottom: 14px; }
     .fav-count { display: inline-grid; place-items: center; min-width: 24px; height: 24px; padding: 0 7px; border-radius: 99px; background: #fff0e7; color: #c95226; font-size: 13px; font-weight: 900; margin-left: 4px; vertical-align: middle; }
@@ -246,6 +250,10 @@
     <div class="layout">
     <div class="col col-recommend" id="colRecommend" role="tabpanel" aria-labelledby="tabRecommend">
     <section class="panel" aria-label="음식 추천 조건">
+      <p class="how-to">
+        <span class="ht-icon" aria-hidden="true">💡</span>
+        <span>처음이신가요? <b>음식 종류·예산·인원</b>을 고른 뒤 아래 <b>‘메뉴 추천받기’</b>를 누르면 끝! 조건이 상관없으면 그대로 두어도 돼요.</span>
+      </p>
       <h2 class="section-title">1. 어떤 음식이 끌리나요?</h2>
       <div class="categories" id="categories">
         <button class="chip active" data-category="전체">🍴 전체</button>
