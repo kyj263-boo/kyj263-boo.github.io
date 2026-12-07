@@ -44,16 +44,6 @@ export default async function handler(req, res) {
     return res.status(500).json({ ok: false, error: "서버 설정 오류입니다. (환경변수 확인 필요)" });
   }
 
-  // === 임시 디버그: URL 형태 점검 (원인 파악 후 제거 예정, 키 값은 노출하지 않음) ===
-  const _debug = {
-    url_present: !!process.env.SUPABASE_URL,
-    url_startsWithHttps: url.startsWith("https://"),
-    url_host: (() => { try { return new URL(url).host; } catch { return "INVALID_URL"; } })(),
-    url_length: url.length,
-    key_present: !!process.env.SUPABASE_SECRET_KEY,
-    key_length: key.length
-  };
-
   const payload = readBody(req);
   if (typeof payload !== "object" || payload === null) {
     return res.status(400).json({ ok: false, error: "잘못된 요청입니다." });
@@ -147,13 +137,6 @@ export default async function handler(req, res) {
     return res.status(200).json({ ok: true, id: newId });
   } catch (e) {
     console.error("save-restaurant error:", e);
-    // === 임시 디버그: 실제 예외 메시지와 URL 점검 결과를 노출 (원인 파악 후 제거 예정) ===
-    return res.status(502).json({
-      ok: false,
-      error: "저장 서버에 연결하지 못했어요. 잠시 후 다시 시도해주세요.",
-      debug_error: String(e && e.message || e),
-      debug_cause: String(e && e.cause && e.cause.message || e && e.cause || ""),
-      debug: _debug
-    });
+    return res.status(502).json({ ok: false, error: "저장 서버에 연결하지 못했어요. 잠시 후 다시 시도해주세요." });
   }
 }
