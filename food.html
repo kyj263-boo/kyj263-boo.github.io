@@ -603,8 +603,11 @@
 
     <div class="col col-shorts" id="colShorts" role="tabpanel" aria-labelledby="tabShorts" hidden>
     <section class="panel shorts-panel" aria-label="먹방 숏츠">
-      <h2 class="section-title">📺 먹방 숏츠</h2>
-      <p class="finder-desc" style="margin-bottom:14px;">세로 영상을 <strong>위아래로 넘기면</strong> 화면에 보이는 영상이 <strong>음소거로 자동 재생</strong>돼요. 오른쪽 위 <strong>🔇 버튼</strong>으로 소리를 켤 수 있어요. (키보드 ↑/↓ 또는 J/K로 넘기기)</p>
+      <div class="favorites-head">
+        <h2 class="section-title" style="margin:0;">📺 먹방 숏츠</h2>
+        <button class="clear-fav" id="shortsReload" type="button">🔄 새 영상</button>
+      </div>
+      <p class="finder-desc" style="margin-bottom:14px;">세로 영상을 <strong>위아래로 넘기면</strong> 화면에 보이는 영상이 <strong>음소거로 자동 재생</strong>돼요. 오른쪽 위 <strong>🔇 버튼</strong>으로 소리를 켤 수 있어요. '새 영상'을 누르면 다른 먹방이 나와요. (키보드 ↑/↓ 또는 J/K로 넘기기)</p>
       <!-- 세로 스와이프 영역: 각 카드가 한 화면씩 scroll-snap -->
       <div class="shorts-feed" id="shortsFeed" tabindex="0" role="list" aria-label="먹방 숏츠 목록"></div>
       <p class="shorts-empty" id="shortsEmpty" hidden>표시할 먹방 영상이 없어요. 잠시 후 다시 시도해 주세요.</p>
@@ -2516,7 +2519,8 @@
         emptyEl.hidden = false;
         emptyEl.textContent = "먹방 영상을 불러오는 중…";
         try {
-          const res = await fetch("/api/youtube-shorts?q=" + encodeURIComponent("먹방 쇼츠"));
+          // q를 비워 서버가 매번 다른 먹방 키워드를 무작위로 고르게 한다
+          const res = await fetch("/api/youtube-shorts");
           const data = await res.json();
           if (!res.ok || !data.ok) {
             emptyEl.textContent = (data && data.error) ? data.error : "영상을 불러오지 못했어요. 잠시 후 다시 시도해 주세요.";
@@ -2535,6 +2539,15 @@
       // 숏츠 탭을 처음 열 때 로드 (다른 탭 성능에 영향 안 주도록 지연 로드)
       const shortsTabBtn = document.getElementById("tabShorts");
       if (shortsTabBtn) shortsTabBtn.addEventListener("click", loadShorts);
+
+      // '새 영상' 버튼: 재생 중인 영상 정지 후 다른 먹방을 다시 불러온다
+      const reloadBtn = document.getElementById("shortsReload");
+      if (reloadBtn) reloadBtn.addEventListener("click", () => {
+        if (activeCard) stopCard(activeCard);
+        feed.scrollTop = 0;
+        shortsLoaded = false;   // 다시 로드할 수 있게 플래그 리셋
+        loadShorts();
+      });
     })();
 
     // 🎡 메뉴 돌림판 (독립 모듈 — 저장/서버 없음, Canvas + 바닐라 JS)

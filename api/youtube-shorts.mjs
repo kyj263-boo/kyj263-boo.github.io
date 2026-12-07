@@ -20,11 +20,18 @@ export default async function handler(req, res) {
     return res.status(500).json({ ok: false, error: "서버 설정 오류입니다. (환경변수 확인 필요)" });
   }
 
-  // 검색어: 쿼리로 받되 길이 제한. 없으면 기본 "먹방 쇼츠".
+  // 검색어: 쿼리로 받되 길이 제한. 없으면 여러 먹방 키워드 중 하나를 무작위로 골라
+  // 열 때마다 주제가 다양해지도록 한다.
+  const DEFAULT_QUERIES = [
+    "먹방 쇼츠", "라면 먹방 쇼츠", "삼겹살 먹방 쇼츠", "치킨 먹방 쇼츠",
+    "마라탕 먹방 쇼츠", "디저트 먹방 쇼츠", "분식 먹방 쇼츠", "중식 먹방 쇼츠",
+    "회 먹방 쇼츠", "곱창 먹방 쇼츠", "피자 먹방 쇼츠", "떡볶이 먹방 쇼츠"
+  ];
   let q = "";
   if (typeof req.query?.q === "string") q = req.query.q;
   else if (req.url) { try { q = new URL(req.url, "http://x").searchParams.get("q") || ""; } catch {} }
-  q = (q || "").trim().slice(0, 50) || "먹방 쇼츠";
+  q = (q || "").trim().slice(0, 50);
+  if (!q) q = DEFAULT_QUERIES[Math.floor(Math.random() * DEFAULT_QUERIES.length)];
 
   // search.list: 짧은 영상(4분 미만)·관련성순. videoEmbeddable=true 로 임베드 가능한 것만.
   const params = new URLSearchParams({
@@ -66,8 +73,14 @@ export default async function handler(req, res) {
           : ""
       }));
 
-    // 캐시: 같은 검색어 응답을 10분간 CDN 캐시해 할당량 절약
-    res.setHeader("Cache-Control", "public, max-age=600, s-maxage=600");
+    // 결과를 무작위로 섞어 열 때마다 순서가 달라지게 (Fisher-Yates)
+    for (let i = results.length - 1; i > 0; i--) {
+      const j = Math.floor(Math.random() * (i + 1));
+      [results[i], results[j]] = [results[j], results[i]];
+    }
+
+    // 캐시하지 않음: 매번 다른 키워드/순서로 신선하게 보여주기 위해
+    res.setHeader("Cache-Control", "no-store");
     return res.status(200).json({ ok: true, query: q, items: results });
   } catch (e) {
     return res.status(502).json({ ok: false, error: "영상 검색 서버에 연결하지 못했어요. 잠시 후 다시 시도해주세요." });
