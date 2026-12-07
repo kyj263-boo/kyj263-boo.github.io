@@ -115,6 +115,9 @@
     .why-pick { display: flex; align-items: flex-start; gap: 7px; background: #f6faf6; border: 1px solid #e3efe4; border-radius: 12px; padding: 10px 13px; margin: 0 0 13px; color: var(--green); font-size: 13px; line-height: 1.6; }
     .why-pick .wp-icon { flex: none; }
     .why-pick b { font-weight: 800; }
+    /* 제외 때문에 추천이 막혔을 때 보이는 초기화 버튼 */
+    .clear-exclude { display: inline-block; margin: 0 0 13px; border-color: #f4c6ac; color: #c95226; background: #fff0e7; }
+    .clear-exclude:hover { background: #ffe3d3; }
     .tags { display: flex; flex-wrap: wrap; gap: 7px; }
     .tag { background: #f7f2eb; color: #756b60; padding: 6px 10px; border-radius: 99px; font-size: 12px; font-weight: 700; }
     .result-actions { display: flex; gap: 9px; margin-top: 18px; }
@@ -319,12 +322,14 @@
           <h2 class="food-name" id="foodName">메뉴 이름</h2>
           <p class="food-desc" id="description"></p>
           <p class="why-pick" id="whyPick" hidden></p>
+          <button class="small-btn clear-exclude" id="clearExclude" type="button" hidden>↩️ 제외한 메뉴 초기화</button>
           <div class="tags" id="tags"></div>
           <div class="result-actions">
             <button class="small-btn" id="prev" hidden>← 이전 메뉴</button>
             <button class="small-btn" id="next" hidden>다음 메뉴 →</button>
             <button class="small-btn" id="again">🔄 다른 메뉴 추천</button>
             <button class="small-btn" id="favorite">♡ 마음에 들어요</button>
+            <button class="small-btn" id="exclude">🚫 이번 추천에서 제외</button>
           </div>
         </div>
       </div>
@@ -588,6 +593,10 @@
     // pickIndex는 현재 보고 있는 기록의 위치. 뒤로 간 상태에서 새로 추천하면 그 이후 기록은 버린다.
     let pickHistory = [];
     let pickIndex = -1;
+    // '이번 추천에서 제외'한 메뉴 이름 모음.
+    // 의도적으로 메모리(변수)에만 둔다: localStorage·서버에 저장하지 않으므로
+    // 새로고침·탭 재오픈 시 자동으로 비워진다. 메뉴 데이터/즐겨찾기는 건드리지 않는다.
+    let excludedNames = new Set();
 
     // ===== 마음에 든 메뉴 (localStorage 즐겨찾기) =====
     const FAV_KEY = "foodPicker.favorites";
@@ -683,8 +692,10 @@
       document.getElementById("foodName").textContent = choice.name;
       document.getElementById("description").textContent =
         [choice.desc, choice.price].filter(Boolean).join(" ") || "찜한 메뉴예요.";
-      // 찜에서 연 메뉴는 조건 선택 맥락이 없으므로 추천 이유를 숨긴다
+      // 찜에서 연 메뉴는 조건 선택 맥락이 없으므로 추천 이유/제외 버튼을 숨긴다
       document.getElementById("whyPick").hidden = true;
+      document.getElementById("exclude").hidden = true;
+      document.getElementById("clearExclude").hidden = true;
       document.getElementById("tags").innerHTML =
         [choice.category, choice.type, ...(choice.tags || [])]
           .filter(Boolean)
@@ -840,14 +851,22 @@
       return reasons;
     }
 
+    // 한 메뉴가 주어진 조건(카테고리·종류·예산·인원)에 맞는지 (제외 목록은 보지 않음)
+    function matchesConditions(food, category, foodType, budget, people) {
+      const categoryMatch = category === "전체" || food.category === category;
+      const typeMatch = foodType === "상관없음" || food.type === foodType;
+      const budgetMatch = budget === "상관없음" || food.budget === budget;
+      const peopleMatch = people === "상관없음" || !(people === "혼자" && food.people === "공유");
+      return categoryMatch && typeMatch && budgetMatch && peopleMatch;
+    }
+
     // 주어진 조건으로 후보가 몇 개인지 센다 (showNoMatch에서 '어떤 조건을 풀면 되는지' 계산용)
-    function countCandidates(category, foodType, budget, people) {
+    // ignoreExcluded=true면 '이번 추천에서 제외' 목록을 무시하고 센다 (제외가 원인인지 판단용).
+    function countCandidates(category, foodType, budget, people, ignoreExcluded) {
       return foods.filter(food => {
-        const categoryMatch = category === "전체" || food.category === category;
-        const typeMatch = foodType === "상관없음" || food.type === foodType;
-        const budgetMatch = budget === "상관없음" || food.budget === budget;
-        const peopleMatch = people === "상관없음" || !(people === "혼자" && food.people === "공유");
-        return categoryMatch && typeMatch && budgetMatch && peopleMatch;
+        if (!matchesConditions(food, category, foodType, budget, people)) return false;
+        if (!ignoreExcluded && excludedNames.has(food.name)) return false;
+        return true;
       }).length;
     }
 
@@ -867,7 +886,7 @@
       if (budget !== "상관없음")  activeConds.push("budget");
       if (people !== "상관없음")  activeConds.push("people");
 
-      // 조건을 하나씩 풀었을 때 후보가 생기는 것들을 모은다
+      // 조건을 하나씩 풀었을 때 후보가 생기는 것들을 모은다 (제외 목록도 반영)
       const relaxable = [];
       activeConds.forEach(cond => {
         const c = cond === "category" ? "전체" : category;
@@ -877,20 +896,35 @@
         if (countCandidates(c, f, b, p) > 0) relaxable.push(labels[cond].key);
       });
 
+      // '제외'가 원인인가? 제외를 무시하면 조건에 맞는 메뉴가 있는데
+      // 제외 때문에 0개가 된 경우 (제외 목록이 비어있지 않을 때만 의미 있음)
+      const blockedByExclude =
+        excludedNames.size > 0 &&
+        countCandidates(category, foodType, budget, people, true) > 0;
+
       lastPick = null;
       // 조건에 맞는 메뉴가 없는 화면에서는 이전/다음 버튼을 숨긴다 (기록 위치는 그대로 유지)
       document.getElementById("prev").hidden = true;
       document.getElementById("next").hidden = true;
       document.getElementById("emoji").textContent = "🤔";
-      document.getElementById("foodName").textContent = "조건에 맞는 메뉴가 없어요";
-      let msg = "선택하신 조건을 모두 만족하는 메뉴를 찾지 못했어요.";
-      if (relaxable.length) {
-        msg += ` ${relaxable.join(" 또는 ")} 조건을 '상관없어요'로 바꾸면 추천을 받을 수 있어요.`;
+      document.getElementById("foodName").textContent = "추천할 메뉴가 없어요";
+      let msg;
+      if (blockedByExclude) {
+        // 제외가 원인: 요청한 안내 문구 + (아래에서) 초기화 버튼 노출
+        msg = "제외한 메뉴 때문에 지금 추천할 수 있는 메뉴가 없어요. 제외한 메뉴를 초기화하거나 조건을 바꿔보세요.";
       } else {
-        msg += " 조건을 조금 더 느슨하게 바꿔 다시 시도해 주세요.";
+        msg = "선택하신 조건을 모두 만족하는 메뉴를 찾지 못했어요.";
+        if (relaxable.length) {
+          msg += ` ${relaxable.join(" 또는 ")} 조건을 '상관없어요'로 바꾸면 추천을 받을 수 있어요.`;
+        } else {
+          msg += " 조건을 조금 더 느슨하게 바꿔 다시 시도해 주세요.";
+        }
       }
       document.getElementById("description").textContent = msg;
       document.getElementById("whyPick").hidden = true;
+      // 제외가 원인일 때만 '제외 목록 초기화' 버튼을 보인다. 추천할 메뉴가 없으므로 '제외' 버튼은 숨긴다.
+      document.getElementById("clearExclude").hidden = !blockedByExclude;
+      document.getElementById("exclude").hidden = true;
       document.getElementById("tags").innerHTML = "";
 
       const result = document.getElementById("result");
@@ -910,14 +944,11 @@
       const foodType = document.getElementById("foodType").value;
       const budget = document.getElementById("budget").value;
       const people = document.getElementById("people").value;
-      let candidates = foods.filter(food => {
-        const categoryMatch = selectedCategory === "전체" || food.category === selectedCategory;
-        const typeMatch = foodType === "상관없음" || food.type === foodType;
-        const budgetMatch = budget === "상관없음" || food.budget === budget;
-        // 혼자 먹을 땐 여럿이 나눠 먹는 공유형 메뉴 제외
-        const peopleMatch = people === "상관없음" || !(people === "혼자" && food.people === "공유");
-        return categoryMatch && typeMatch && budgetMatch && peopleMatch;
-      });
+      // 조건에 맞고 + '이번 추천에서 제외'되지 않은 메뉴만 후보로
+      let candidates = foods.filter(food =>
+        matchesConditions(food, selectedCategory, foodType, budget, people)
+        && !excludedNames.has(food.name)
+      );
 
       if (candidates.length === 0) {
         showNoMatch(selectedCategory, foodType, budget, people);
@@ -981,6 +1012,9 @@
       }
       whyEl.append(iconEl, textEl);
       whyEl.hidden = false;
+      // 정상 추천 결과에서는 '제외 초기화' 버튼은 숨기고 '이번 추천에서 제외' 버튼은 보인다
+      document.getElementById("clearExclude").hidden = true;
+      document.getElementById("exclude").hidden = false;
 
       const peopleTag = people !== "상관없음" ? [peopleLabel[people]] : [];
       document.getElementById("tags").innerHTML =
@@ -1020,6 +1054,23 @@
 
     document.getElementById("pick").addEventListener("click", recommendFood);
     document.getElementById("again").addEventListener("click", recommendFood);
+
+    // '🚫 이번 추천에서 제외': 현재 메뉴를 제외 목록(메모리)에 넣고 바로 다른 메뉴를 추천한다.
+    // 메뉴 데이터/즐겨찾기는 건드리지 않고, 제외 목록은 저장하지 않으므로 새로고침하면 사라진다.
+    document.getElementById("exclude").addEventListener("click", () => {
+      if (!lastPick || !lastPick.name) return;
+      excludedNames.add(lastPick.name);
+      // 제외 직후 같은 조건으로 다시 추천 (recommendFood가 제외를 반영하고,
+      // 더 이상 없으면 showNoMatch가 초기화 안내를 띄운다)
+      recommendFood();
+    });
+
+    // '↩️ 제외한 메뉴 초기화': 메모리의 제외 목록을 비우고 다시 추천을 시도한다.
+    document.getElementById("clearExclude").addEventListener("click", () => {
+      excludedNames.clear();
+      document.getElementById("clearExclude").hidden = true;
+      recommendFood();
+    });
     document.getElementById("prev").addEventListener("click", showPreviousPick);
     document.getElementById("next").addEventListener("click", showNextPick);
     document.getElementById("favorite").addEventListener("click", function() {
@@ -1059,11 +1110,14 @@
       document.getElementById("people").value = "상관없음";
       document.getElementById("result").classList.remove("show");
       lastPick = null;
-      // 초기화하면 추천 기록도 비운다
+      // 초기화하면 추천 기록과 '이번 추천에서 제외' 목록도 비운다
       pickHistory = [];
       pickIndex = -1;
+      excludedNames.clear();
       document.getElementById("prev").hidden = true;
       document.getElementById("next").hidden = true;
+      document.getElementById("exclude").hidden = true;
+      document.getElementById("clearExclude").hidden = true;
     });
 
     // ===== 가까운 식당 찾기 (OpenStreetMap) =====
