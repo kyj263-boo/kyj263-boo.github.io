@@ -146,6 +146,7 @@
     .wheel-result .wr-label { color: var(--orange-dark); font-size: 12px; font-weight: 900; letter-spacing: .1em; }
     .wheel-result .wr-emoji { font-size: 48px; margin: 6px 0; }
     .wheel-result .wr-name { font-size: clamp(22px, 5vw, 30px); font-weight: 900; letter-spacing: -.03em; color: var(--ink); }
+    .wheel-result .wr-find { margin-top: 14px; }
     .favorites { margin-top: 22px; }
     .favorites-head { display: flex; align-items: center; justify-content: space-between; gap: 12px; margin-bottom: 14px; }
     .fav-count { display: inline-grid; place-items: center; min-width: 24px; height: 24px; padding: 0 7px; border-radius: 99px; background: #fff0e7; color: #c95226; font-size: 13px; font-weight: 900; margin-left: 4px; vertical-align: middle; }
@@ -2451,6 +2452,15 @@
         resultEl.appendChild(label);
         resultEl.appendChild(emo);
         resultEl.appendChild(name);
+        // '이 메뉴 파는 식당 찾기': 추천 영역의 식당 찾기 기능(findRestaurantsForFavorite)을 이 메뉴로 연다.
+        if (typeof findRestaurantsForFavorite === "function") {
+          const findBtn = document.createElement("button");
+          findBtn.className = "small-btn wr-find";
+          findBtn.type = "button";
+          findBtn.textContent = "📍 이 메뉴 파는 식당 찾기";
+          findBtn.addEventListener("click", () => findRestaurantsForFavorite({ name: win.name, emoji: win.emoji }));
+          resultEl.appendChild(findBtn);
+        }
         resultEl.hidden = false;
         // 화면 읽기 프로그램용 안내(aria-live 영역)
         statusEl.textContent = `당첨 메뉴는 ${win.name}입니다.`;
