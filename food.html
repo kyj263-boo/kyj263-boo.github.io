@@ -191,6 +191,9 @@
     .occ-chip:hover { border-color: #f5b18f; }
     .occ-chip.active { background: #fff0e7; border-color: #f4a47e; color: #c95226; }
     .saved-status { font-size: 13px; color: var(--muted); margin: 0 0 12px; min-height: 1px; }
+    /* 목록 정보의 기준일 (가장 최근 등록 시각) */
+    .saved-asof { display: inline-flex; align-items: center; gap: 6px; background: #fff0e5; border: 1px solid #f6d8c5; border-radius: 10px; padding: 7px 12px; margin: 0 0 14px; color: #8a6a53; font-size: 12.5px; font-weight: 700; }
+    .saved-asof b { color: var(--orange-dark); font-weight: 800; }
     .saved-status.error { color: #c0453a; }
     .saved-list { list-style: none; margin: 0; padding: 0; display: grid; gap: 10px; max-height: 60vh; overflow-y: auto; }
     .saved-item { display: flex; align-items: center; gap: 15px; background: #fbf7f0; border: 1px solid var(--line); border-radius: 16px; padding: 16px 18px; animation: rise .25s ease both; }
@@ -413,6 +416,7 @@
           <button class="occ-chip" data-occasion="가족식사" type="button">가족식사</button>
         </div>
         <p class="saved-status" id="savedStatus"></p>
+        <p class="saved-asof" id="savedAsOf" hidden></p>
         <p class="saved-empty" id="savedEmpty">아직 등록된 맛집이 없어요.</p>
         <ul class="saved-list" id="savedList"></ul>
       </div>
@@ -1302,6 +1306,34 @@
       const p = n => String(n).padStart(2, "0");
       return `${d.getFullYear()}.${p(d.getMonth() + 1)}.${p(d.getDate())} ${p(d.getHours())}:${p(d.getMinutes())}`;
     }
+    // created_at(ISO 문자열) -> "2026.11.06" 형식 (날짜만). 기준일 표시에 사용.
+    function formatSavedDay(value) {
+      if (!value) return "";
+      const d = new Date(value);
+      if (isNaN(d.getTime())) return "";
+      const p = n => String(n).padStart(2, "0");
+      return `${d.getFullYear()}.${p(d.getMonth() + 1)}.${p(d.getDate())}`;
+    }
+    // 목록에서 가장 최근 created_at을 찾아 "기준일"로 쓴다 (정보가 마지막으로 갱신된 날).
+    function updateSavedAsOf(list) {
+      const el = document.getElementById("savedAsOf");
+      if (!el) return;
+      const latest = (list || []).reduce((max, r) => {
+        const t = new Date(r.created_at).getTime();
+        return (Number.isFinite(t) && t > max) ? t : max;
+      }, 0);
+      const day = latest ? formatSavedDay(new Date(latest).toISOString()) : "";
+      if (day) {
+        el.textContent = "";
+        el.append("📅 정보 기준일: ");
+        const b = document.createElement("b");
+        b.textContent = day;
+        el.append(b, " (가장 최근 등록 기준)");
+        el.hidden = false;
+      } else {
+        el.hidden = true;
+      }
+    }
 
     function setSavedStatus(msg, isError) {
       const el = document.getElementById("savedStatus");
@@ -1340,9 +1372,12 @@
           ? `'${selectedOccasion}' 상황에 등록된 맛집이 아직 없어요.`
           : "아직 등록된 맛집이 없어요.";
         empty.style.display = "block";
+        updateSavedAsOf([]); // 보여줄 목록이 없으면 기준일도 숨긴다
         return;
       }
       empty.style.display = "none";
+      // 현재 보이는 목록(필터 적용 후) 기준으로 정보 기준일 표시
+      updateSavedAsOf(list);
       // 사용자 입력을 HTML로 삽입하지 않고 DOM 요소 + textContent로 안전하게 표시
       list.forEach(r => {
         const metaParts = [];
