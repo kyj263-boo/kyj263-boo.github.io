@@ -111,6 +111,10 @@
     .result-label { color: var(--orange-dark); font-size: 12px; font-weight: 900; letter-spacing: .1em; }
     .food-name { font-size: clamp(27px, 5vw, 38px); margin: 7px 0; letter-spacing: -.05em; }
     .food-desc { color: var(--muted); line-height: 1.65; margin: 0 0 13px; font-size: 14px; }
+    /* 추천 이유: 선택한 조건 중 이 메뉴에 해당하는 것을 설명 */
+    .why-pick { display: flex; align-items: flex-start; gap: 7px; background: #f6faf6; border: 1px solid #e3efe4; border-radius: 12px; padding: 10px 13px; margin: 0 0 13px; color: var(--green); font-size: 13px; line-height: 1.6; }
+    .why-pick .wp-icon { flex: none; }
+    .why-pick b { font-weight: 800; }
     .tags { display: flex; flex-wrap: wrap; gap: 7px; }
     .tag { background: #f7f2eb; color: #756b60; padding: 6px 10px; border-radius: 99px; font-size: 12px; font-weight: 700; }
     .result-actions { display: flex; gap: 9px; margin-top: 18px; }
@@ -311,6 +315,7 @@
           <div class="result-label">TODAY'S RECOMMENDATION</div>
           <h2 class="food-name" id="foodName">메뉴 이름</h2>
           <p class="food-desc" id="description"></p>
+          <p class="why-pick" id="whyPick" hidden></p>
           <div class="tags" id="tags"></div>
           <div class="result-actions">
             <button class="small-btn" id="prev" hidden>← 이전 메뉴</button>
@@ -674,6 +679,8 @@
       document.getElementById("foodName").textContent = choice.name;
       document.getElementById("description").textContent =
         [choice.desc, choice.price].filter(Boolean).join(" ") || "찜한 메뉴예요.";
+      // 찜에서 연 메뉴는 조건 선택 맥락이 없으므로 추천 이유를 숨긴다
+      document.getElementById("whyPick").hidden = true;
       document.getElementById("tags").innerHTML =
         [choice.category, choice.type, ...(choice.tags || [])]
           .filter(Boolean)
@@ -802,6 +809,32 @@
     });
 
     const peopleLabel = { "혼자": "혼밥 추천", "소규모": "2~3명에 딱", "단체": "여럿이 함께" };
+    // 예산 선택값을 사람이 읽기 좋은 문구로
+    const budgetReason = { "저렴": "1만원 이하", "보통": "1~2만원", "여유": "2만원 이상" };
+
+    // 추천 이유 계산: 사용자가 고른 조건 중 이 메뉴에 실제로 해당하는 것만 모은다.
+    // entry = { food, people, category, foodType, budget } (pickHistory에 저장된 그 시점의 선택값)
+    function buildPickReasons(entry) {
+      const { food, people, category, foodType, budget } = entry;
+      const reasons = [];
+      // 카테고리: '전체'가 아니고 메뉴와 일치할 때
+      if (category && category !== "전체" && food.category === category) {
+        reasons.push(`${food.category}`);
+      }
+      // 음식 종류: '상관없음'이 아니고 일치할 때
+      if (foodType && foodType !== "상관없음" && food.type === foodType) {
+        reasons.push(`${food.type} 메뉴`);
+      }
+      // 예산: '상관없음'이 아니고 일치할 때
+      if (budget && budget !== "상관없음" && food.budget === budget) {
+        reasons.push(`예산 ${budgetReason[budget] || budget}`);
+      }
+      // 인원: '상관없음'이 아닐 때 (혼자일 땐 공유형이 이미 제외되어 있음)
+      if (people && people !== "상관없음") {
+        reasons.push(peopleLabel[people] || people);
+      }
+      return reasons;
+    }
 
     // 주어진 조건으로 후보가 몇 개인지 센다 (showNoMatch에서 '어떤 조건을 풀면 되는지' 계산용)
     function countCandidates(category, foodType, budget, people) {
@@ -853,6 +886,7 @@
         msg += " 조건을 조금 더 느슨하게 바꿔 다시 시도해 주세요.";
       }
       document.getElementById("description").textContent = msg;
+      document.getElementById("whyPick").hidden = true;
       document.getElementById("tags").innerHTML = "";
 
       const result = document.getElementById("result");
@@ -906,8 +940,8 @@
       if (pickIndex < pickHistory.length - 1) {
         pickHistory = pickHistory.slice(0, pickIndex + 1);
       }
-      // 추천 조건(인원)에 따라 태그가 달라지므로 그 시점의 people 값도 함께 저장
-      pickHistory.push({ food: choice, people });
+      // 추천 조건에 따라 태그·추천 이유가 달라지므로 그 시점의 선택 조건을 함께 저장
+      pickHistory.push({ food: choice, people, category: selectedCategory, foodType, budget });
       pickIndex = pickHistory.length - 1;
       showPick();
     }
@@ -923,6 +957,27 @@
       document.getElementById("emoji").textContent = choice.emoji;
       document.getElementById("foodName").textContent = choice.name;
       document.getElementById("description").textContent = `${choice.desc} ${choice.price}`;
+
+      // 추천 이유: 선택한 조건 중 이 메뉴에 해당하는 것을 보여준다.
+      const whyEl = document.getElementById("whyPick");
+      whyEl.textContent = "";
+      const reasons = buildPickReasons(entry);
+      const iconEl = document.createElement("span");
+      iconEl.className = "wp-icon";
+      iconEl.setAttribute("aria-hidden", "true");
+      iconEl.textContent = "✅";
+      const textEl = document.createElement("span");
+      if (reasons.length) {
+        const strong = document.createElement("b");
+        strong.textContent = reasons.join(" · ");
+        textEl.append("고른 조건 중 ", strong, " 에 맞아 추천했어요.");
+      } else {
+        // 조건을 따로 고르지 않은 경우 (모두 전체/상관없음)
+        textEl.textContent = "따로 고른 조건이 없어 전체 메뉴 중에서 무작위로 골랐어요.";
+      }
+      whyEl.append(iconEl, textEl);
+      whyEl.hidden = false;
+
       const peopleTag = people !== "상관없음" ? [peopleLabel[people]] : [];
       document.getElementById("tags").innerHTML =
         [choice.category, choice.type, ...peopleTag, ...choice.tags]
