@@ -349,7 +349,6 @@
             <button class="small-btn" id="again">🔄 다른 메뉴 추천</button>
             <button class="small-btn" id="favorite">♡ 마음에 들어요</button>
             <button class="small-btn" id="exclude">🚫 이번 추천에서 제외</button>
-            <button class="small-btn" id="addToWheel">🎡 돌림판에 추가</button>
           </div>
         </div>
       </div>
@@ -378,18 +377,11 @@
         <h2 class="section-title" style="margin:0;">🎡 메뉴 돌림판 <span class="fav-count" id="wheelCount">0</span></h2>
         <button class="clear-fav" id="wheelClear">전체 비우기</button>
       </div>
-      <p class="finder-desc" style="margin-bottom:14px;">고르기 어려울 땐 돌림판에 맡겨요! 메뉴를 <strong>2개 이상</strong> 담고 돌리면 하나를 뽑아드려요.</p>
+      <p class="finder-desc" style="margin-bottom:14px;">추천받은 메뉴가 여기에 모여요. 고르기 어려울 땐 <strong>2개 이상</strong> 모아서 돌려보세요! 메뉴 추천을 여러 번 받으면 후보가 쌓입니다.</p>
 
-      <!-- 메뉴 목록에서 직접 담기 -->
-      <div class="wheel-add-row">
-        <label for="wheelMenuSelect" class="sr-only">돌림판에 추가할 메뉴</label>
-        <select id="wheelMenuSelect" class="loc-select" aria-label="돌림판에 추가할 메뉴 선택"></select>
-        <button class="find-btn" id="wheelAddSelected" type="button">➕ 담기</button>
-      </div>
-
-      <!-- 담긴 메뉴 칩 목록 -->
+      <!-- 담긴 메뉴 칩 목록 (추천받은 메뉴가 자동으로 쌓임) -->
       <ul class="wheel-chip-list" id="wheelList" aria-label="돌림판에 담긴 메뉴"></ul>
-      <p class="fav-empty" id="wheelEmpty">아직 담긴 메뉴가 없어요. 추천 결과의 '🎡 돌림판에 추가'를 누르거나 위에서 골라 담아보세요!</p>
+      <p class="fav-empty" id="wheelEmpty">아직 모인 메뉴가 없어요. 위에서 메뉴 추천을 받으면 결과가 여기에 자동으로 쌓여요!</p>
 
       <!-- 돌림판 캔버스 -->
       <div class="wheel-canvas-wrap" id="wheelCanvasWrap" hidden>
@@ -1105,6 +1097,8 @@
       // 정상 추천 결과에서는 '제외 초기화' 버튼은 숨기고 '이번 추천에서 제외' 버튼은 보인다
       document.getElementById("clearExclude").hidden = true;
       document.getElementById("exclude").hidden = false;
+      // 추천받은 메뉴를 돌림판 후보로 자동 수집 (중복은 돌림판 모듈이 걸러냄)
+      if (typeof window.addToWheel === "function") window.addToWheel(choice.name, choice.emoji);
 
       const peopleTag = people !== "상관없음" ? [peopleLabel[people]] : [];
       document.getElementById("tags").innerHTML =
@@ -1162,14 +1156,7 @@
       recommendFood();
     });
 
-    // '🎡 돌림판에 추가': 현재 추천 메뉴를 아래 돌림판에 담는다. (돌림판 모듈이 window.addToWheel 제공)
-    document.getElementById("addToWheel").addEventListener("click", () => {
-      if (!lastPick || !lastPick.name) return;
-      if (typeof window.addToWheel === "function") {
-        window.addToWheel(lastPick.name, lastPick.emoji);
-        document.getElementById("wheelPanel").scrollIntoView({ behavior: "smooth", block: "nearest" });
-      }
-    });
+
     document.getElementById("prev").addEventListener("click", showPreviousPick);
     document.getElementById("next").addEventListener("click", showNextPick);
     document.getElementById("favorite").addEventListener("click", function() {
@@ -2292,7 +2279,6 @@
       const statusEl = $("wheelStatus");
       const resultEl = $("wheelResult");
       const wrapEl = $("wheelCanvasWrap");
-      const selectEl = $("wheelMenuSelect");
 
       // 고해상도 대응
       function setupHiDPI() {
@@ -2348,25 +2334,6 @@
         ctx.stroke();
       }
 
-      // 메뉴 선택 드롭다운 채우기 (전체 메뉴 목록에서)
-      function fillSelect() {
-        if (!selectEl) return;
-        selectEl.textContent = "";
-        const base = document.createElement("option");
-        base.value = "";
-        base.textContent = "메뉴 목록에서 선택…";
-        selectEl.appendChild(base);
-        // 전역 foods 배열을 카테고리→이름 순으로 나열
-        const sorted = (typeof foods !== "undefined" ? foods.slice() : [])
-          .sort((a, b) => a.category.localeCompare(b.category, "ko") || a.name.localeCompare(b.name, "ko"));
-        sorted.forEach(f => {
-          const o = document.createElement("option");
-          o.value = f.name;
-          o.textContent = `${f.emoji || "🍽️"} ${f.name} (${f.category})`;
-          selectEl.appendChild(o);
-        });
-      }
-
       function renderList() {
         countEl.textContent = items.length;
         listEl.textContent = "";
@@ -2397,10 +2364,10 @@
         if (spinning) return;
         if (items.length === 0) {
           spinBtn.disabled = true;
-          statusEl.textContent = "메뉴를 담아주세요. (2개 이상이면 돌릴 수 있어요)";
+          statusEl.textContent = "메뉴 추천을 받으면 결과가 여기에 쌓여요. (2개 이상이면 돌릴 수 있어요)";
         } else if (items.length === 1) {
           spinBtn.disabled = true;
-          statusEl.textContent = "메뉴가 1개뿐이에요. 하나 더 담으면 돌릴 수 있어요!";
+          statusEl.textContent = "메뉴가 1개뿐이에요. 추천을 한 번 더 받아 후보를 늘려보세요!";
         } else {
           spinBtn.disabled = false;
           statusEl.textContent = `${items.length}개 메뉴 준비 완료! 돌려보세요.`;
@@ -2409,10 +2376,8 @@
 
       function addItem(name, emoji) {
         if (!name) return;
-        if (items.some(it => it.name === name)) {
-          statusEl.textContent = `'${name}'은(는) 이미 담겨 있어요.`;
-          return;
-        }
+        // 이미 담긴 메뉴면 조용히 무시 (추천을 여러 번 받아도 같은 메뉴는 한 번만 쌓임)
+        if (items.some(it => it.name === name)) return;
         items.push({ name, emoji: emoji || "" });
         resultEl.hidden = true;
         respinBtn.hidden = true;
@@ -2505,13 +2470,6 @@
       window.addToWheel = function (name, emoji) { addItem(name, emoji); };
 
       // 이벤트 연결
-      $("wheelAddSelected").addEventListener("click", () => {
-        const name = selectEl.value;
-        if (!name) { statusEl.textContent = "담을 메뉴를 먼저 골라주세요."; return; }
-        const f = (typeof foods !== "undefined") ? foods.find(x => x.name === name) : null;
-        addItem(name, f ? f.emoji : "");
-        selectEl.value = "";
-      });
       spinBtn.addEventListener("click", spin);
       respinBtn.addEventListener("click", spin);
       $("wheelClear").addEventListener("click", () => {
@@ -2520,7 +2478,6 @@
       });
 
       setupHiDPI();
-      fillSelect();
       renderList();
     })();
 
