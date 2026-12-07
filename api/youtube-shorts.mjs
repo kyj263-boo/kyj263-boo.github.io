@@ -34,7 +34,7 @@ export default async function handler(req, res) {
     type: "video",
     videoDuration: "short",
     videoEmbeddable: "true",
-    maxResults: "20",
+    maxResults: "50",
     safeSearch: "moderate",
     regionCode: "KR",
     relevanceLanguage: "ko"
