@@ -273,6 +273,7 @@
         <button class="chip" data-category="양식">🍝 양식</button>
         <button class="chip" data-category="분식">🍢 분식</button>
         <button class="chip" data-category="패스트푸드">🍔 패스트푸드</button>
+        <button class="chip" data-category="디저트">🍰 디저트</button>
       </div>
 
       <h2 class="section-title">2. 취향을 알려주세요</h2>
@@ -584,7 +585,44 @@
 
       {name:"순대", category:"분식", type:"간식", emoji:"🍢", budget:"저렴", people:"상관없음", price:"약 5,000~8,000원", desc:"쫄깃한 순대에 소금이나 양념을 콕.", tags:["간식 겸 식사","가성비"]},
       {name:"라볶이", category:"분식", type:"면", emoji:"🍜", budget:"저렴", people:"상관없음", price:"약 5,000~8,000원", desc:"떡볶이에 라면사리까지, 매콤달콤 든든.", tags:["매콤달콤","면 요리"]},
-      {name:"튀김", category:"분식", type:"간식", emoji:"🍤", budget:"저렴", people:"공유", price:"약 4,000~8,000원", desc:"바삭하게 튀겨낸 야채·오징어·새우 모둠.", tags:["바삭바삭","함께 먹기 좋아요"]}
+      {name:"튀김", category:"분식", type:"간식", emoji:"🍤", budget:"저렴", people:"공유", price:"약 4,000~8,000원", desc:"바삭하게 튀겨낸 야채·오징어·새우 모둠.", tags:["바삭바삭","함께 먹기 좋아요"]},
+      {name:"보쌈", category:"한식", type:"고기", emoji:"🥬", budget:"여유", people:"공유", price:"약 20,000원 이상", desc:"부드럽게 삶은 수육을 쌈 채소와 김치에 싸 먹어요.", tags:["고기파 추천","함께 먹기 좋아요"]},
+      {name:"닭갈비", category:"한식", type:"고기", emoji:"🍗", budget:"보통", people:"공유", price:"약 13,000~17,000원", desc:"매콤 달콤한 양념 닭고기를 채소와 함께 볶아요.", tags:["매콤한 맛","함께 먹기 좋아요"]},
+      {name:"제육덮밥", category:"한식", type:"밥", emoji:"🍚", budget:"저렴", people:"혼자", price:"약 8,000~11,000원", desc:"매콤한 제육볶음을 밥 위에 듬뿍 올린 한 그릇.", tags:["매콤한 맛","든든한 한 끼"]},
+      {name:"육회비빔밥", category:"한식", type:"밥", emoji:"🥩", budget:"보통", people:"혼자", price:"약 11,000~15,000원", desc:"신선한 육회와 나물을 고추장에 비벼 먹어요.", tags:["든든한 한 끼","별미"]},
+      {name:"마파두부", category:"중식", type:"밥", emoji:"🌶️", budget:"보통", people:"상관없음", price:"약 9,000~13,000원", desc:"매콤한 두부 볶음을 밥과 함께 먹는 사천식 요리.", tags:["매콤한 맛","밥 메뉴"]},
+      {name:"유린기", category:"중식", type:"고기", emoji:"🍗", budget:"여유", people:"공유", price:"약 16,000원 이상", desc:"바삭한 닭튀김에 새콤한 간장 소스를 올렸어요.", tags:["바삭바삭","함께 먹기 좋아요"]},
+      {name:"군만두", category:"중식", type:"간식", emoji:"🥟", budget:"저렴", people:"상관없음", price:"약 5,000~9,000원", desc:"겉은 바삭 속은 촉촉한 노릇노릇 구운 만두.", tags:["바삭바삭","간단하게"]},
+      {name:"소바", category:"일식", type:"면", emoji:"🍜", budget:"보통", people:"혼자", price:"약 9,000~13,000원", desc:"시원한 육수에 메밀면을 찍어 먹는 담백한 면요리.", tags:["담백한 맛","혼밥하기 좋아요"]},
+      {name:"오코노미야키", category:"일식", type:"간식", emoji:"🥮", budget:"보통", people:"공유", price:"약 10,000~14,000원", desc:"양배추 반죽을 부쳐 소스와 가다랑어포를 올린 일본식 부침.", tags:["별미","함께 먹기 좋아요"]},
+      {name:"카레라이스", category:"일식", type:"밥", emoji:"🍛", budget:"저렴", people:"혼자", price:"약 8,000~11,000원", desc:"진한 카레를 밥 위에 부어 먹는 든든한 한 그릇.", tags:["든든한 한 끼","혼밥하기 좋아요"]},
+      {name:"햄버그스테이크", category:"양식", type:"고기", emoji:"🍖", budget:"보통", people:"상관없음", price:"약 12,000~16,000원", desc:"두툼한 고기 패티에 진한 소스를 곁들인 양식.", tags:["고기파 추천","든든한 한 끼"]},
+      {name:"그라탕", category:"양식", type:"밥", emoji:"🧀", budget:"보통", people:"상관없음", price:"약 11,000~15,000원", desc:"치즈를 듬뿍 올려 오븐에 구운 고소한 요리.", tags:["치즈 듬뿍","든든한 한 끼"]},
+      {name:"클럽 샌드위치", category:"양식", type:"빵", emoji:"🥪", budget:"보통", people:"혼자", price:"약 9,000~13,000원", desc:"여러 겹의 빵 사이에 고기·채소를 푸짐하게 넣었어요.", tags:["간단하게","혼밥하기 좋아요"]},
+      {name:"어묵", category:"분식", type:"간식", emoji:"🍢", budget:"저렴", people:"상관없음", price:"약 3,000~6,000원", desc:"따뜻한 국물과 함께 즐기는 길거리 간식.", tags:["국물 요리","간단하게"]},
+      {name:"만두", category:"분식", type:"간식", emoji:"🥟", budget:"저렴", people:"상관없음", price:"약 4,000~7,000원", desc:"김이 모락모락 나는 속 꽉 찬 찐만두.", tags:["간단하게","든든한 한 끼"]},
+      {name:"라면", category:"분식", type:"면", emoji:"🍜", budget:"저렴", people:"혼자", price:"약 3,500~6,000원", desc:"얼큰한 국물에 쫄깃한 면발, 언제나 든든해요.", tags:["국물 요리","혼밥하기 좋아요"]},
+      {name:"감자튀김", category:"패스트푸드", type:"간식", emoji:"🍟", budget:"저렴", people:"상관없음", price:"약 3,000~6,000원", desc:"바삭하게 튀긴 감자, 곁들이기 좋은 간식.", tags:["바삭바삭","간단하게"]},
+      {name:"피시앤칩스", category:"패스트푸드", type:"간식", emoji:"🐟", budget:"보통", people:"공유", price:"약 10,000~14,000원", desc:"바삭한 생선튀김과 감자튀김의 영국식 조합.", tags:["바삭바삭","함께 먹기 좋아요"]},
+      {name:"또띠아랩", category:"패스트푸드", type:"빵", emoji:"🌯", budget:"저렴", people:"혼자", price:"약 6,000~9,000원", desc:"또띠아에 고기와 채소를 돌돌 말아 간편하게.", tags:["간단하게","혼밥하기 좋아요"]},
+      {name:"케이크", category:"디저트", type:"빵", emoji:"🍰", budget:"보통", people:"상관없음", price:"약 6,000~9,000원", desc:"부드러운 시트와 크림이 어우러진 달콤한 조각 케이크.", tags:["달콤한 맛","카페 디저트"]},
+      {name:"와플", category:"디저트", type:"빵", emoji:"🧇", budget:"저렴", people:"상관없음", price:"약 5,000~8,000원", desc:"겉은 바삭 속은 폭신, 생크림과 과일을 올려 즐겨요.", tags:["달콤한 맛","바삭바삭"]},
+      {name:"크로플", category:"디저트", type:"빵", emoji:"🧇", budget:"저렴", people:"상관없음", price:"약 4,500~7,000원", desc:"크루아상을 와플처럼 구운 바삭달콤한 디저트.", tags:["달콤한 맛","바삭바삭"]},
+      {name:"마카롱", category:"디저트", type:"간식", emoji:"🍬", budget:"저렴", people:"상관없음", price:"약 2,500~4,000원", desc:"쫀득한 꼬끄 사이에 크림을 채운 프랑스 과자.", tags:["달콤한 맛","한 입 간식"]},
+      {name:"도넛", category:"디저트", type:"빵", emoji:"🍩", budget:"저렴", people:"상관없음", price:"약 2,000~4,000원", desc:"달콤한 글레이즈를 입힌 폭신한 도넛.", tags:["달콤한 맛","한 입 간식"]},
+      {name:"빙수", category:"디저트", type:"간식", emoji:"🍧", budget:"보통", people:"공유", price:"약 8,000~15,000원", desc:"곱게 간 얼음에 팥·과일·연유를 올린 여름 디저트.", tags:["시원한 맛","함께 먹기 좋아요"]},
+      {name:"아이스크림", category:"디저트", type:"간식", emoji:"🍦", budget:"저렴", people:"상관없음", price:"약 3,000~6,000원", desc:"시원하고 부드러운 달콤함, 언제나 사랑받는 간식.", tags:["시원한 맛","달콤한 맛"]},
+      {name:"젤라토", category:"디저트", type:"간식", emoji:"🍨", budget:"보통", people:"상관없음", price:"약 4,500~7,000원", desc:"쫀득하고 진한 이탈리아식 아이스크림.", tags:["시원한 맛","달콤한 맛"]},
+      {name:"요거트", category:"디저트", type:"간식", emoji:"🍶", budget:"저렴", people:"상관없음", price:"약 4,000~7,000원", desc:"새콤한 요거트에 과일·그래놀라를 올려 상큼하게.", tags:["상큼한 맛","가볍게"]},
+      {name:"붕어빵", category:"디저트", type:"간식", emoji:"🐟", budget:"저렴", people:"상관없음", price:"약 1,000~3,000원", desc:"바삭한 반죽 속 따뜻한 팥앙금이 가득한 겨울 간식.", tags:["달콤한 맛","길거리 간식"]},
+      {name:"호떡", category:"디저트", type:"간식", emoji:"🥮", budget:"저렴", people:"상관없음", price:"약 1,000~3,000원", desc:"쫄깃한 반죽 안에 흑설탕 시럽이 흘러나오는 간식.", tags:["달콤한 맛","길거리 간식"]},
+      {name:"츄러스", category:"디저트", type:"간식", emoji:"🥖", budget:"저렴", people:"상관없음", price:"약 3,000~5,000원", desc:"설탕을 묻힌 바삭한 튀김 과자, 초코 소스와 찰떡.", tags:["달콤한 맛","바삭바삭"]},
+      {name:"타르트", category:"디저트", type:"빵", emoji:"🥧", budget:"보통", people:"상관없음", price:"약 5,000~8,000원", desc:"바삭한 페이스트리에 과일·커스터드를 채운 디저트.", tags:["달콤한 맛","카페 디저트"]},
+      {name:"두바이 쫀득 쿠키", category:"디저트", type:"간식", emoji:"🍪", budget:"보통", people:"상관없음", price:"약 5,000~9,000원", desc:"피스타치오 크림과 카다이프가 들어간 쫀득한 쿠키.", tags:["달콤한 맛","별미"]},
+      {name:"티라미수", category:"디저트", type:"간식", emoji:"🍮", budget:"보통", people:"상관없음", price:"약 6,000~9,000원", desc:"커피에 적신 시트와 마스카르포네 크림의 조화.", tags:["달콤한 맛","카페 디저트"]},
+      {name:"푸딩", category:"디저트", type:"간식", emoji:"🍮", budget:"저렴", people:"상관없음", price:"약 3,000~5,000원", desc:"부드럽게 흔들리는 커스터드에 카라멜 시럽.", tags:["달콤한 맛","한 입 간식"]},
+      {name:"약과", category:"디저트", type:"간식", emoji:"🍯", budget:"저렴", people:"상관없음", price:"약 2,000~4,000원", desc:"꿀에 재운 쫀득바삭한 전통 한과.", tags:["달콤한 맛","전통 간식"]},
+      {name:"스콘", category:"디저트", type:"빵", emoji:"🥐", budget:"저렴", people:"상관없음", price:"약 3,500~5,500원", desc:"담백하고 바삭한 영국식 빵, 잼·크림과 잘 어울려요.", tags:["담백한 맛","카페 디저트"]}
     ];
 
     let selectedCategory = "전체";
