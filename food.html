@@ -84,11 +84,11 @@
     .shorts-media { position: relative; width: 100%; height: 100%; max-width: calc((min(78vh,720px)) * 9 / 16); margin: 0 auto; background: #000; }
     .shorts-media iframe, .shorts-media .shorts-thumb { position: absolute; inset: 0; width: 100%; height: 100%; border: 0; display: block; }
     .shorts-thumb { object-fit: cover; }
-    /* 썸네일 위 재생 버튼 */
-    .shorts-play { position: absolute; inset: 0; margin: auto; width: 74px; height: 74px; border: 0; border-radius: 50%; background: rgba(0,0,0,.55); color: #fff; font-size: 30px; cursor: pointer; display: grid; place-items: center; z-index: 3; transition: background .15s, transform .1s; }
-    .shorts-play:hover { background: rgba(240,120,67,.9); }
-    .shorts-play:focus-visible { outline: 3px solid #f4a47e; outline-offset: 2px; }
-    .shorts-play:active { transform: scale(.94); }
+    /* 소리 켜기/끄기 버튼 (자동재생은 음소거로 시작) */
+    .shorts-sound { position: absolute; right: 12px; top: 12px; width: 48px; height: 48px; border: 0; border-radius: 50%; background: rgba(0,0,0,.55); color: #fff; font-size: 22px; cursor: pointer; display: grid; place-items: center; z-index: 3; transition: background .15s, transform .1s; }
+    .shorts-sound:hover { background: rgba(240,120,67,.9); }
+    .shorts-sound:focus-visible { outline: 3px solid #f4a47e; outline-offset: 2px; }
+    .shorts-sound:active { transform: scale(.92); }
     /* 하단 정보 오버레이 */
     .shorts-info { position: absolute; left: 0; right: 0; bottom: 0; padding: 40px 16px 16px; background: linear-gradient(to top, rgba(0,0,0,.78), transparent); color: #fff; z-index: 2; pointer-events: none; }
     .shorts-info .si-name { font-size: 19px; font-weight: 900; letter-spacing: -.02em; }
@@ -604,7 +604,7 @@
     <div class="col col-shorts" id="colShorts" role="tabpanel" aria-labelledby="tabShorts" hidden>
     <section class="panel shorts-panel" aria-label="먹방 숏츠">
       <h2 class="section-title">📺 먹방 숏츠</h2>
-      <p class="finder-desc" style="margin-bottom:14px;">세로 영상을 <strong>위아래로 넘겨</strong> 다음 먹방을 보세요. 영상은 <strong>재생 버튼</strong>을 눌러야 재생됩니다. (키보드 ↑/↓ 또는 J/K로 넘기기, Enter/Space로 재생)</p>
+      <p class="finder-desc" style="margin-bottom:14px;">세로 영상을 <strong>위아래로 넘기면</strong> 화면에 보이는 영상이 <strong>음소거로 자동 재생</strong>돼요. 오른쪽 위 <strong>🔇 버튼</strong>으로 소리를 켤 수 있어요. (키보드 ↑/↓ 또는 J/K로 넘기기)</p>
       <!-- 세로 스와이프 영역: 각 카드가 한 화면씩 scroll-snap -->
       <div class="shorts-feed" id="shortsFeed" tabindex="0" role="list" aria-label="먹방 숏츠 목록"></div>
       <p class="shorts-empty" id="shortsEmpty" hidden>표시할 먹방 영상이 없어요. 잠시 후 다시 시도해 주세요.</p>
@@ -2308,8 +2308,6 @@
         { videoId: "PIiotkA9pqA", name: "먹방 숏츠", desc: "맛있게 즐기는 먹방 한 입!", channel: "YouTube에서 보기", channelUrl: "https://youtube.com/shorts/PIiotkA9pqA" }
       ];
 
-      let activeIframe = null;   // 현재 재생 중인 iframe (한 번에 하나만)
-
       // 한 영상 카드 생성
       function buildCard(item, index) {
         const card = document.createElement("div");
@@ -2322,7 +2320,8 @@
         const hasVideo = typeof item.videoId === "string" && item.videoId.trim().length > 0;
 
         if (hasVideo) {
-          // 썸네일 (유튜브 공개 썸네일). 로드 실패 시 대체 화면으로 교체.
+          card.dataset.videoId = item.videoId;
+          // 썸네일 (자동재생 전/영상 로드 전 표시). 로드 실패 시 대체 화면으로 교체.
           const thumb = document.createElement("img");
           thumb.className = "shorts-thumb";
           thumb.src = `https://i.ytimg.com/vi/${encodeURIComponent(item.videoId)}/hqdefault.jpg`;
@@ -2331,14 +2330,15 @@
           thumb.addEventListener("error", () => { showFallback(media, item); });
           media.appendChild(thumb);
 
-          // 재생 버튼 (키보드로도 조작 가능한 실제 button)
-          const play = document.createElement("button");
-          play.className = "shorts-play";
-          play.type = "button";
-          play.setAttribute("aria-label", `${item.name} 영상 재생`);
-          play.textContent = "▶";
-          play.addEventListener("click", () => playVideo(media, item, play, thumb));
-          media.appendChild(play);
+          // 소리 켜기/끄기 버튼 (자동재생은 음소거로 시작 → 사용자가 소리를 켠다)
+          const sound = document.createElement("button");
+          sound.className = "shorts-sound";
+          sound.type = "button";
+          sound.setAttribute("aria-label", `${item.name} 소리 켜기`);
+          sound.setAttribute("aria-pressed", "false");
+          sound.textContent = "🔇";
+          sound.addEventListener("click", () => toggleSound(card, item, sound));
+          media.appendChild(sound);
         } else {
           showFallback(media, item);
         }
@@ -2379,7 +2379,7 @@
       // 대체 화면 (영상 없음/로드 실패)
       function showFallback(media, item) {
         // 기존 썸네일/버튼 제거
-        media.querySelectorAll(".shorts-thumb, .shorts-play").forEach(el => el.remove());
+        media.querySelectorAll(".shorts-thumb, .shorts-sound, iframe").forEach(el => el.remove());
         if (media.querySelector(".shorts-fallback")) return;
         const fb = document.createElement("div");
         fb.className = "shorts-fallback";
@@ -2396,27 +2396,61 @@
         media.insertBefore(fb, media.firstChild);
       }
 
-      // 재생: 사용자가 버튼을 눌렀을 때만 iframe을 삽입(= 그때 재생). 다른 영상은 정지(iframe 제거).
-      function playVideo(media, item, playBtn, thumb) {
-        // 이미 재생 중인 다른 영상이 있으면 정지
-        if (activeIframe) {
-          activeIframe.remove();
-          activeIframe = null;
-          // 이전 카드의 재생 버튼/썸네일 다시 보이기
-          document.querySelectorAll(".shorts-play[hidden]").forEach(b => { b.hidden = false; });
-          document.querySelectorAll(".shorts-thumb[hidden]").forEach(t => { t.hidden = false; });
-        }
+      let activeCard = null;     // 현재 재생 중인 카드
+
+      // 유튜브 임베드 URL 생성 (mute=1 음소거 자동재생 / mute=0 소리 켜짐)
+      function embedUrl(videoId, muted) {
+        const id = encodeURIComponent(videoId);
+        const mute = muted ? 1 : 0;
+        // loop=1 + playlist=id: 숏츠처럼 짧은 영상이 반복 재생되게 함
+        return `https://www.youtube-nocookie.com/embed/${id}?autoplay=1&mute=${mute}&rel=0&playsinline=1&loop=1&playlist=${id}`;
+      }
+
+      // 카드 자동재생: iframe을 음소거 자동재생으로 삽입. 한 번에 하나만.
+      function playInCard(card, item) {
+        if (activeCard === card) return;
+        if (activeCard) stopCard(activeCard);   // 이전 영상 정지
+        const media = card.querySelector(".shorts-media");
+        if (!media || media.querySelector("iframe")) return;
         const iframe = document.createElement("iframe");
-        // 사용자 제스처(클릭) 이후이므로 autoplay 허용. mute=0 (소리도 사용자가 재생을 눌러 시작).
-        iframe.src = `https://www.youtube-nocookie.com/embed/${encodeURIComponent(item.videoId)}?autoplay=1&rel=0&playsinline=1`;
+        iframe.src = embedUrl(item.videoId, true);  // 음소거로 자동재생 시작
         iframe.title = `${item.name} 먹방 영상`;
         iframe.allow = "autoplay; encrypted-media; picture-in-picture";
         iframe.setAttribute("allowfullscreen", "");
-        iframe.addEventListener("error", () => { showFallback(media, item); });
         media.appendChild(iframe);
+        const thumb = media.querySelector(".shorts-thumb");
         if (thumb) thumb.hidden = true;
-        if (playBtn) playBtn.hidden = true;
-        activeIframe = iframe;
+        card.dataset.muted = "1";
+        activeCard = card;
+      }
+
+      // 카드 정지: iframe 제거 + 썸네일/소리버튼 원복
+      function stopCard(card) {
+        const media = card.querySelector(".shorts-media");
+        if (!media) return;
+        const iframe = media.querySelector("iframe");
+        if (iframe) iframe.remove();
+        const thumb = media.querySelector(".shorts-thumb");
+        if (thumb) thumb.hidden = false;
+        const sound = media.querySelector(".shorts-sound");
+        if (sound) { sound.textContent = "🔇"; sound.setAttribute("aria-pressed", "false"); }
+        card.dataset.muted = "1";
+        if (activeCard === card) activeCard = null;
+      }
+
+      // 소리 켜기/끄기: iframe src의 mute 값을 바꿔 다시 로드
+      function toggleSound(card, item, soundBtn) {
+        // 아직 재생 중이 아니면 먼저 재생
+        if (activeCard !== card) playInCard(card, item);
+        const media = card.querySelector(".shorts-media");
+        const iframe = media && media.querySelector("iframe");
+        if (!iframe) return;
+        const nowMuted = card.dataset.muted !== "0";   // 현재 음소거 상태인가
+        iframe.src = embedUrl(item.videoId, !nowMuted); // 토글
+        card.dataset.muted = nowMuted ? "0" : "1";
+        soundBtn.textContent = nowMuted ? "🔊" : "🔇";
+        soundBtn.setAttribute("aria-pressed", String(nowMuted));
+        soundBtn.setAttribute("aria-label", `${item.name} 소리 ${nowMuted ? "끄기" : "켜기"}`);
       }
 
       // 키보드: 피드에서 ↑/↓, J/K로 카드 넘기기
@@ -2442,7 +2476,27 @@
         feed.hidden = true;
         emptyEl.hidden = false;
       } else {
-        valid.forEach((item, i) => feed.appendChild(buildCard(item, i)));
+        const cards = valid.map((item, i) => {
+          const card = buildCard(item, i);
+          feed.appendChild(card);
+          return { card, item };
+        });
+
+        // 화면에 가장 많이 보이는 카드를 음소거 자동재생, 벗어나면 정지 (한 번에 하나)
+        if ("IntersectionObserver" in window) {
+          const io = new IntersectionObserver((entries) => {
+            entries.forEach(entry => {
+              const rec = cards.find(c => c.card === entry.target);
+              if (!rec || !rec.card.dataset.videoId) return;
+              if (entry.isIntersecting && entry.intersectionRatio >= 0.6) {
+                playInCard(rec.card, rec.item);
+              } else {
+                stopCard(rec.card);
+              }
+            });
+          }, { root: feed, threshold: [0, 0.6, 1] });
+          cards.forEach(c => { if (c.card.dataset.videoId) io.observe(c.card); });
+        }
       }
     })();
 
