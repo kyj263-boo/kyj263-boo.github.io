@@ -1239,7 +1239,7 @@
       document.getElementById("clearExclude").hidden = true;
       document.getElementById("exclude").hidden = false;
       // 추천받은 메뉴를 돌림판 후보로 자동 수집 (중복은 돌림판 모듈이 걸러냄)
-      if (typeof window.addToWheel === "function") window.addToWheel(choice.name, choice.emoji);
+      if (typeof window.addToWheel === "function" && !excludedNames.has(choice.name)) window.addToWheel(choice.name, choice.emoji);
 
       const peopleTag = people !== "상관없음" ? [peopleLabel[people]] : [];
       // 인원 라벨('혼밥 추천')과 의미가 겹치는 메뉴 태그('혼밥하기 좋아요')는 빼서 '혼밥' 중복 표시를 막는다
@@ -1289,7 +1289,10 @@
     // 메뉴 데이터/즐겨찾기는 건드리지 않고, 제외 목록은 저장하지 않으므로 새로고침하면 사라진다.
     document.getElementById("exclude").addEventListener("click", () => {
       if (!lastPick || !lastPick.name) return;
-      excludedNames.add(lastPick.name);
+      const excludedName = lastPick.name;
+      excludedNames.add(excludedName);
+      // 제외한 메뉴가 이미 돌림판에 담겨 있으면 빼준다 (추천되는 순간 자동으로 담겼을 수 있음)
+      if (typeof window.removeFromWheel === "function") window.removeFromWheel(excludedName);
       // 제외 직후 같은 조건으로 다시 추천 (recommendFood가 제외를 반영하고,
       // 더 이상 없으면 showNoMatch가 초기화 안내를 띄운다)
       recommendFood();
@@ -2948,6 +2951,11 @@
 
       // 외부(추천 결과)에서 담을 수 있도록 전역에 노출
       window.addToWheel = function (name, emoji) { addItem(name, emoji); };
+      // 외부(제외 버튼)에서 이름으로 돌림판에서 빼도록 전역에 노출
+      window.removeFromWheel = function (name) {
+        const idx = items.findIndex(it => it.name === name);
+        if (idx !== -1) removeItem(idx);
+      };
 
       // 이벤트 연결
       spinBtn.addEventListener("click", spin);
