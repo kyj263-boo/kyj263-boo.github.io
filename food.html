@@ -105,6 +105,8 @@
     .shorts-media iframe, .shorts-media .shorts-thumb { position: absolute; inset: 0; width: 100%; height: 100%; border: 0; display: block; }
     /* 투명 호버 가드: 유튜브 플레이어에 마우스 호버가 닿지 않게 해 재생/일시정지 버튼이 뜨지 않게 함 */
     .shorts-hover-guard { position: absolute; inset: 0; z-index: 2; background: transparent; }
+    /* 재생 시작 전 썸네일이 유튜브 로딩 화면(큰 재생 버튼)을 덮도록 iframe 위에 올림 */
+    .shorts-media .shorts-thumb { z-index: 1; }
     .shorts-thumb { object-fit: cover; }
     /* 소리 켜기/끄기 버튼 (자동재생은 음소거로 시작) */
     .shorts-sound { position: absolute; right: 12px; top: 12px; width: 48px; height: 48px; border: 0; border-radius: 50%; background: rgba(0,0,0,.55); color: #fff; font-size: 22px; cursor: pointer; display: grid; place-items: center; z-index: 3; transition: background .15s, transform .1s; }
@@ -2589,8 +2591,17 @@
           guard.setAttribute("aria-hidden", "true");
           media.appendChild(guard);
         }
+        // 썸네일을 바로 숨기지 않고 잠시 유지해, 유튜브 로딩 화면의 큰 재생 버튼을 덮는다.
+        // 자동재생이 실제로 시작될 즈음(약 1.2초 후) 썸네일을 치워 영상이 보이게 한다.
         const thumb = media.querySelector(".shorts-thumb");
-        if (thumb) thumb.hidden = true;
+        if (thumb) {
+          thumb.hidden = false;
+          clearTimeout(card._thumbTimer);
+          card._thumbTimer = setTimeout(() => {
+            // 그 사이 다른 카드로 넘어갔으면(정지됐으면) 건드리지 않음
+            if (activeCard === card) thumb.hidden = true;
+          }, 1200);
+        }
         card.dataset.muted = "1";
         activeCard = card;
       }
@@ -2603,6 +2614,7 @@
         if (iframe) iframe.remove();
         const guard = media.querySelector(".shorts-hover-guard");
         if (guard) guard.remove();
+        clearTimeout(card._thumbTimer);
         const thumb = media.querySelector(".shorts-thumb");
         if (thumb) thumb.hidden = false;
         const sound = media.querySelector(".shorts-sound");
