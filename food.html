@@ -2559,7 +2559,9 @@
         const id = encodeURIComponent(videoId);
         const mute = muted ? 1 : 0;
         // loop=1 + playlist=id: 숏츠처럼 짧은 영상이 반복 재생되게 함
-        return `https://www.youtube-nocookie.com/embed/${id}?autoplay=1&mute=${mute}&rel=0&playsinline=1&loop=1&playlist=${id}`;
+        // controls=0(컨트롤바 숨김), modestbranding=1(로고 최소화), iv_load_policy=3(주석 끔),
+        // fs=0(전체화면 버튼 숨김), disablekb=1(키보드 단축키 끔) → 플레이어 UI를 최대한 줄여 영상 가림을 최소화
+        return `https://www.youtube-nocookie.com/embed/${id}?autoplay=1&mute=${mute}&rel=0&playsinline=1&loop=1&playlist=${id}&controls=0&modestbranding=1&iv_load_policy=3&fs=0&disablekb=1`;
       }
 
       // 카드 자동재생: iframe을 음소거 자동재생으로 삽입. 한 번에 하나만.
