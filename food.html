@@ -298,9 +298,8 @@
     <div class="tabs" role="tablist" aria-label="화면 전환">
       <button class="tab-btn active" id="tabRecommend" role="tab" aria-selected="true" aria-controls="colRecommend" type="button">🍽️ 메뉴 추천</button>
       <button class="tab-btn" id="tabBoard" role="tab" aria-selected="false" aria-controls="colBoard" type="button">👍 추천 맛집</button>
-      <button class="tab-btn" id="tabDutch" role="tab" aria-selected="false" aria-controls="colDutch" type="button">💰 더치페이</button>
-      <button class="tab-btn" id="tabLadder" role="tab" aria-selected="false" aria-controls="colLadder" type="button">🪜 사다리타기</button>
-      <button class="tab-btn" id="tabShorts" role="tab" aria-selected="false" aria-controls="colShorts" type="button">📺 먹방 숏츠</button>
+      <button class="tab-btn" id="tabTools" role="tab" aria-selected="false" aria-controls="colTools" type="button">🧰 모임 도구</button>
+      <button class="tab-btn" id="tabShorts" role="tab" aria-selected="false" aria-controls="colShorts" type="button">📺 먹방 영상</button>
     </div>
 
     <div class="layout">
@@ -505,7 +504,29 @@
     </section>
     </div><!-- /.col-board -->
 
-    <div class="col col-dutch" id="colDutch" role="tabpanel" aria-labelledby="tabDutch" hidden>
+    <div class="col col-tools" id="colTools" role="tabpanel" aria-labelledby="tabTools" hidden>
+    <section class="panel" aria-label="모임 도구 선택">
+      <h2 class="section-title">🧰 모임 도구</h2>
+      <p class="finder-desc" style="margin-bottom:16px;">모임에서 쓰기 좋은 도구예요. 카드를 선택하면 바로 사용할 수 있어요.</p>
+      <div class="tool-cards" role="tablist" aria-label="도구 선택">
+        <button class="tool-card active" id="toolCardDutch" type="button" role="tab" aria-selected="true" aria-controls="toolDutch">
+          <span class="tc-icon">💰</span>
+          <span class="tc-body">
+            <span class="tc-title">더치페이 계산</span>
+            <span class="tc-desc">모임 비용을 인원수에 맞게 간편하게 나눠요.</span>
+          </span>
+        </button>
+        <button class="tool-card" id="toolCardLadder" type="button" role="tab" aria-selected="false" aria-controls="toolLadder">
+          <span class="tc-icon">🪜</span>
+          <span class="tc-body">
+            <span class="tc-title">사다리타기</span>
+            <span class="tc-desc">메뉴 정하기, 역할 정하기 등 간단한 선택을 공정하게!</span>
+          </span>
+        </button>
+      </div>
+    </section>
+
+    <div class="tool-panel" id="toolDutch">
     <section class="panel" aria-label="더치페이 계산">
       <h2 class="section-title">💰 더치페이 계산</h2>
       <p class="finder-desc" style="margin-bottom:18px;">총 금액과 인원을 넣으면 1/N로 나눠요. 사람별로 금액을 직접 정하거나, 특정 사람을 제외할 수도 있어요. 결제한 사람을 고르면 누가 누구에게 얼마 보낼지 계산해 드려요. (100원 단위, 잔돈은 결제자가 부담)</p>
@@ -546,9 +567,9 @@
         <p class="finder-status" id="dutchCopyStatus"></p>
       </section>
     </section>
-    </div><!-- /.col-dutch -->
+    </div><!-- /.tool-dutch -->
 
-    <div class="col col-ladder" id="colLadder" role="tabpanel" aria-labelledby="tabLadder" hidden>
+    <div class="tool-panel" id="toolLadder" hidden>
     <section class="panel" aria-label="사다리 타기">
       <h2 class="section-title">🪜 사다리 타기</h2>
       <p class="finder-desc" style="margin-bottom:18px;">참가자와 결과를 정하고 출발하면, 사다리를 타고 내려가 누가 뭘 맡을지 정해져요. 벌칙·밥값·순서 정하기에 딱!</p>
@@ -603,7 +624,8 @@
         </section>
       </div>
     </section>
-    </div><!-- /.col-ladder -->
+    </div><!-- /.tool-ladder -->
+    </div><!-- /.col-tools -->
 
     <div class="col col-shorts" id="colShorts" role="tabpanel" aria-labelledby="tabShorts" hidden>
     <section class="panel shorts-panel" aria-label="먹방 숏츠">
@@ -1147,9 +1169,14 @@
       if (typeof window.addToWheel === "function") window.addToWheel(choice.name, choice.emoji);
 
       const peopleTag = people !== "상관없음" ? [peopleLabel[people]] : [];
+      // 인원 라벨('혼밥 추천')과 의미가 겹치는 메뉴 태그('혼밥하기 좋아요')는 빼서 '혼밥' 중복 표시를 막는다
+      const menuTags = (people === "혼자")
+        ? choice.tags.filter(t => !t.includes("혼밥"))
+        : choice.tags;
+      // 혹시 남는 완전 동일 문자열도 한 번 더 제거 (중복 방지)
+      const allTags = [...new Set([choice.category, choice.type, ...peopleTag, ...menuTags])];
       document.getElementById("tags").innerHTML =
-        [choice.category, choice.type, ...peopleTag, ...choice.tags]
-          .map(tag => `<span class="tag">${tag}</span>`).join("");
+        allTags.map(tag => `<span class="tag">${tag}</span>`).join("");
       const result = document.getElementById("result");
       result.classList.remove("show");
       void result.offsetWidth;
@@ -2026,8 +2053,7 @@
     const TABS = [
       { tab: "tabRecommend", col: "colRecommend" },
       { tab: "tabBoard", col: "colBoard" },
-      { tab: "tabDutch", col: "colDutch" },
-      { tab: "tabLadder", col: "colLadder" },
+      { tab: "tabTools", col: "colTools" },
       { tab: "tabShorts", col: "colShorts" }
     ];
     function switchTab(which) {
@@ -2041,9 +2067,29 @@
     }
     document.getElementById("tabRecommend").addEventListener("click", () => switchTab("tabRecommend"));
     document.getElementById("tabBoard").addEventListener("click", () => switchTab("tabBoard"));
-    document.getElementById("tabDutch").addEventListener("click", () => switchTab("tabDutch"));
-    document.getElementById("tabLadder").addEventListener("click", () => switchTab("tabLadder"));
+    document.getElementById("tabTools").addEventListener("click", () => switchTab("tabTools"));
     document.getElementById("tabShorts").addEventListener("click", () => switchTab("tabShorts"));
+
+    // 모임 도구 내부 카드 전환 (더치페이 / 사다리타기)
+    (function initToolCards() {
+      const cards = [
+        { card: "toolCardDutch", panel: "toolDutch" },
+        { card: "toolCardLadder", panel: "toolLadder" }
+      ];
+      function selectTool(which) {
+        cards.forEach(c => {
+          const active = c.card === which;
+          document.getElementById(c.panel).hidden = !active;
+          const btn = document.getElementById(c.card);
+          btn.classList.toggle("active", active);
+          btn.setAttribute("aria-selected", String(active));
+        });
+      }
+      cards.forEach(c => {
+        const btn = document.getElementById(c.card);
+        if (btn) btn.addEventListener("click", () => selectTool(c.card));
+      });
+    })();
 
     // ===== 더치페이 계산 (저장 없음, 100원 단위, 잔돈은 결제자 흡수) =====
     const dutchCountEl = document.getElementById("dutchCount");
