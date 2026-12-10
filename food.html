@@ -375,7 +375,7 @@
         <button class="chip" data-category="디저트">🍰 디저트</button>
       </div>
 
-      <details class="detail-conditions" id="detailConditions">
+      <details class="detail-conditions" id="detailConditions" open>
         <summary><span class="dc-title">세부 조건</span><span class="dc-hint">예산 · 인원 · 음식 종류</span></summary>
       <div class="filters">
         <div class="filter-box">
@@ -457,7 +457,7 @@
 
     </section>
 
-    <section class="panel wheel-panel" id="wheelPanel" aria-label="메뉴 돌림판">
+    <section class="panel wheel-panel" id="wheelPanel" aria-label="메뉴 돌림판" hidden>
       <div class="favorites-head">
         <h2 class="section-title" style="margin:0;">🎡 메뉴 돌림판 <span class="fav-count" id="wheelCount">0</span></h2>
         <button class="clear-fav" id="wheelClear">전체 비우기</button>
@@ -2782,6 +2782,9 @@
         listEl.textContent = "";
         emptyEl.style.display = items.length ? "none" : "block";
         wrapEl.hidden = items.length === 0;
+        // 담긴 메뉴가 없으면 돌림판 패널 전체를 숨긴다 (추천을 받아 메뉴가 쌓이면 나타남)
+        const panel = document.getElementById("wheelPanel");
+        if (panel) panel.hidden = items.length === 0;
         items.forEach((it, idx) => {
           const li = document.createElement("li");
           li.className = "wheel-chip";
