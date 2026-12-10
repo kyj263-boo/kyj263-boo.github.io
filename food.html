@@ -1697,9 +1697,6 @@
         if (r.price_range === p) o.selected = true;
         priceSelect.appendChild(o);
       });
-      const featInput = document.createElement("input");
-      featInput.type = "text"; featInput.maxLength = 100;
-      featInput.placeholder = "특징 (선택)"; featInput.value = r.features || "";
       const pwInput = document.createElement("input");
       pwInput.type = "password"; pwInput.maxLength = 64;
       pwInput.placeholder = "비밀번호 (있는 글만 입력)"; pwInput.autocomplete = "off";
@@ -1732,7 +1729,7 @@
           menu_name: menu,
           address: addrInput.value.trim(),
           price_range: priceSelect.value,
-          features: featInput.value.trim(),
+          features: r.features || "",   // 특징 입력칸은 제거됨. 기존 값은 그대로 유지.
           occasion: occInput.value.trim()
         });
         if (!result.ok) {
@@ -1748,7 +1745,6 @@
 
       form.appendChild(row1);
       form.appendChild(row2);
-      form.appendChild(featInput);
       form.appendChild(pwInput);
       form.appendChild(actions);
       li.appendChild(form);
