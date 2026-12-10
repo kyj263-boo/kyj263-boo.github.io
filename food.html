@@ -103,6 +103,8 @@
     /* 9:16 세로 영상을 화면 높이에 맞춰 중앙 배치 */
     .shorts-media { position: relative; width: 100%; height: 100%; max-width: calc((min(78vh,720px)) * 9 / 16); margin: 0 auto; background: #000; }
     .shorts-media iframe, .shorts-media .shorts-thumb { position: absolute; inset: 0; width: 100%; height: 100%; border: 0; display: block; }
+    /* 투명 호버 가드: 유튜브 플레이어에 마우스 호버가 닿지 않게 해 재생/일시정지 버튼이 뜨지 않게 함 */
+    .shorts-hover-guard { position: absolute; inset: 0; z-index: 2; background: transparent; }
     .shorts-thumb { object-fit: cover; }
     /* 소리 켜기/끄기 버튼 (자동재생은 음소거로 시작) */
     .shorts-sound { position: absolute; right: 12px; top: 12px; width: 48px; height: 48px; border: 0; border-radius: 50%; background: rgba(0,0,0,.55); color: #fff; font-size: 22px; cursor: pointer; display: grid; place-items: center; z-index: 3; transition: background .15s, transform .1s; }
@@ -2576,6 +2578,14 @@
         iframe.allow = "autoplay; encrypted-media; picture-in-picture";
         iframe.setAttribute("allowfullscreen", "");
         media.appendChild(iframe);
+        // 투명 오버레이: 마우스 호버가 유튜브 플레이어에 닿지 않게 막아, 호버 시 뜨는 재생/일시정지 버튼을 숨긴다.
+        // (소리 버튼은 이 오버레이보다 위(z-index)에 있어 계속 클릭 가능)
+        if (!media.querySelector(".shorts-hover-guard")) {
+          const guard = document.createElement("div");
+          guard.className = "shorts-hover-guard";
+          guard.setAttribute("aria-hidden", "true");
+          media.appendChild(guard);
+        }
         const thumb = media.querySelector(".shorts-thumb");
         if (thumb) thumb.hidden = true;
         card.dataset.muted = "1";
@@ -2588,6 +2598,8 @@
         if (!media) return;
         const iframe = media.querySelector("iframe");
         if (iframe) iframe.remove();
+        const guard = media.querySelector(".shorts-hover-guard");
+        if (guard) guard.remove();
         const thumb = media.querySelector(".shorts-thumb");
         if (thumb) thumb.hidden = false;
         const sound = media.querySelector(".shorts-sound");
