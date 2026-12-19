@@ -289,6 +289,8 @@
     .saved-add-btn:disabled { opacity: .55; cursor: default; }
     @media (max-width: 600px) { .saved-form { grid-template-columns: 1fr; } }
     .occasion-filter { display: flex; flex-wrap: wrap; gap: 7px; margin-bottom: 12px; }
+    .sort-toggle { display: flex; align-items: center; gap: 7px; margin-bottom: 12px; }
+    .sort-toggle .sort-label { font-size: 13px; font-weight: 800; color: var(--muted); margin-right: 2px; }
     .occ-chip { border: 1px solid var(--line); background: #fff; color: #655d53; border-radius: 99px; padding: 7px 12px; font-size: 13px; font-weight: 700; cursor: pointer; transition: .15s; }
     .occ-chip:hover { border-color: #f5b18f; }
     .occ-chip.active { background: #fff0e7; border-color: #f4a47e; color: #c95226; }
@@ -557,6 +559,11 @@
           <button class="occ-chip" data-occasion="친구모임" type="button">친구모임</button>
           <button class="occ-chip" data-occasion="회식" type="button">회식</button>
           <button class="occ-chip" data-occasion="가족식사" type="button">가족식사</button>
+        </div>
+        <div class="sort-toggle" id="sortToggle" role="group" aria-label="정렬 기준">
+          <span class="sort-label">정렬:</span>
+          <button class="occ-chip active" data-sort="recent" type="button">최신순</button>
+          <button class="occ-chip" data-sort="likes" type="button">좋아요순</button>
         </div>
         <p class="saved-status" id="savedStatus"></p>
         <p class="saved-asof" id="savedAsOf" hidden></p>
@@ -1634,6 +1641,10 @@
     let selectedOccasion = "전체";
 
     // 공감수 내림차순, 같으면 최신 등록(created_at) 먼저. (DB 정렬이 페이지로 나뉘어 올 수 있어 프런트에서도 보장)
+    // 정렬 모드: "recent"(최신순, 기본) 또는 "likes"(좋아요순)
+    let sortMode = "recent";
+
+    // 좋아요 내림차순, 같으면 최신순
     function sortByLikesThenRecent(arr) {
       return arr.slice().sort((a, b) => {
         const la = Number(a.likes) || 0;
@@ -1644,9 +1655,22 @@
         return tb - ta;
       });
     }
+    // 최신 등록순 (created_at 내림차순)
+    function sortByRecent(arr) {
+      return arr.slice().sort((a, b) => {
+        const ta = new Date(a.created_at).getTime() || 0;
+        const tb = new Date(b.created_at).getTime() || 0;
+        return tb - ta;
+      });
+    }
+    // 현재 정렬 모드에 맞게 정렬
+    function sortRows(arr) {
+      return sortMode === "likes" ? sortByLikesThenRecent(arr) : sortByRecent(arr);
+    }
 
     function renderSavedRestaurants(rows) {
-      if (Array.isArray(rows)) savedRows = sortByLikesThenRecent(rows);
+      // rows가 오면 새로 저장, 아니면 기존 목록을 현재 정렬 모드로 다시 정렬
+      savedRows = sortRows(Array.isArray(rows) ? rows : savedRows);
       const ul = document.getElementById("savedList");
       const empty = document.getElementById("savedEmpty");
       ul.textContent = ""; // 초기화 (innerHTML 미사용)
@@ -2079,6 +2103,16 @@
       selectedOccasion = chip.dataset.occasion;
       document.querySelectorAll("#occasionFilter .occ-chip").forEach(c =>
         c.classList.toggle("active", c === chip));
+      renderSavedRestaurants();
+    });
+
+    // 정렬 토글 (최신순 / 좋아요순) → 현재 목록을 다시 정렬해 렌더 (서버 재조회 없음)
+    document.getElementById("sortToggle").addEventListener("click", e => {
+      const btn = e.target.closest(".occ-chip");
+      if (!btn) return;
+      sortMode = btn.dataset.sort;
+      document.querySelectorAll("#sortToggle .occ-chip").forEach(c =>
+        c.classList.toggle("active", c === btn));
       renderSavedRestaurants();
     });
 
