@@ -1745,7 +1745,7 @@
         let likeCount = Number(r.likes) || 0;
         const renderLikeBtn = (count, liked) => {
           // 버튼이 '좋아요' 기능임을 글로 명확히 드러낸다. 누른 상태면 '좋아요함'으로 바뀐다.
-          likeBtn.textContent = liked ? `❤️ 좋아요함 ${count}` : `🤍 좋아요 ${count}`;
+          likeBtn.textContent = liked ? `❤️ 좋아요 ${count}` : `🤍 좋아요 ${count}`;
           likeBtn.classList.toggle("liked", liked);
           likeBtn.setAttribute("aria-pressed", liked ? "true" : "false");
           likeBtn.title = liked ? "좋아요를 취소하려면 다시 누르세요" : "이 맛집이 좋다면 좋아요를 눌러보세요";
