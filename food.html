@@ -511,8 +511,8 @@
     <div class="col col-board" id="colBoard" role="tabpanel" aria-labelledby="tabBoard" hidden>
     <section class="panel saved-restaurants-panel" id="savedPanel" aria-label="추천 맛집">
       <div class="saved-restaurants" style="margin-top:0; padding-top:0; border-top:0;">
-        <h3 class="saved-title">👍 추천 맛집</h3>
-        <p class="saved-desc">모두가 함께 보는 공유 목록이에요. <strong>위치 · 식당 이름 · 추천 메뉴</strong>를 입력해 등록할 수 있어요. 마음에 드는 곳에는 <strong>👍 공감</strong>을 눌러보세요. 공감이 많은 순으로 정렬돼요.</p>
+        <h3 class="saved-title">❤️ 추천 맛집</h3>
+        <p class="saved-desc">모두가 함께 보는 공유 목록이에요. <strong>위치 · 식당 이름 · 추천 메뉴</strong>를 입력해 등록할 수 있어요. 마음에 드는 곳에는 <strong>❤️ 좋아요</strong>를 눌러보세요. 최신순 또는 좋아요순으로 정렬할 수 있어요.</p>
         <button class="saved-toggle" id="savedToggle" type="button" aria-expanded="false" aria-controls="savedForm">
           <span>➕ 맛집 등록하기</span><span class="chev">▼</span>
         </button>
@@ -1744,11 +1744,11 @@
         likeBtn.type = "button";
         let likeCount = Number(r.likes) || 0;
         const renderLikeBtn = (count, liked) => {
-          // 버튼이 '공감' 기능임을 글로 명확히 드러낸다. 공감한 상태면 '공감함'으로 바뀐다.
-          likeBtn.textContent = liked ? `👍 공감함 ${count}` : `👍 공감 ${count}`;
+          // 버튼이 '좋아요' 기능임을 글로 명확히 드러낸다. 누른 상태면 '좋아요함'으로 바뀐다.
+          likeBtn.textContent = liked ? `❤️ 좋아요함 ${count}` : `🤍 좋아요 ${count}`;
           likeBtn.classList.toggle("liked", liked);
           likeBtn.setAttribute("aria-pressed", liked ? "true" : "false");
-          likeBtn.title = liked ? "공감을 취소하려면 다시 누르세요" : "이 맛집이 좋다면 공감을 눌러보세요";
+          likeBtn.title = liked ? "좋아요를 취소하려면 다시 누르세요" : "이 맛집이 좋다면 좋아요를 눌러보세요";
         };
         renderLikeBtn(likeCount, hasLiked(r.id));
         likeBtn.addEventListener("click", async () => {
